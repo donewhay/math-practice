@@ -47,15 +47,27 @@
   }
 
   function getStaticBankBySemester(semester) {
-    if (semester === '八上') return NS.STATIC_BANK_8A || [];
-    if (semester === '八下') return NS.STATIC_BANK_8B || [];
-    return [];
+    const map = {
+      '七上': NS.STATIC_BANK_7A,
+      '七下': NS.STATIC_BANK_7B,
+      '八上': NS.STATIC_BANK_8A,
+      '八下': NS.STATIC_BANK_8B,
+      '九上': NS.STATIC_BANK_9A,
+      '九下': NS.STATIC_BANK_9B
+    };
+    return map[semester] || [];
   }
 
   function getDynamicTemplatesBySemester(semester) {
-    if (semester === '八上') return NS.DYNAMIC_TEMPLATES_8A || {};
-    if (semester === '八下') return NS.DYNAMIC_TEMPLATES_8B || {};
-    return {};
+    const map = {
+      '七上': NS.DYNAMIC_TEMPLATES_7A,
+      '七下': NS.DYNAMIC_TEMPLATES_7B,
+      '八上': NS.DYNAMIC_TEMPLATES_8A,
+      '八下': NS.DYNAMIC_TEMPLATES_8B,
+      '九上': NS.DYNAMIC_TEMPLATES_9A,
+      '九下': NS.DYNAMIC_TEMPLATES_9B
+    };
+    return map[semester] || {};
   }
 
   /**
@@ -181,7 +193,7 @@
       throw new Error(`找不到對應課綱：${semester} / ${version} / ${scope}`);
     }
     const targetConcepts = scopeInfo.concepts;
-    const pool = buildCandidatePool(semester, targetConcepts, schoolType, 5);
+    const pool = buildCandidatePool(semester, targetConcepts, schoolType, 6);
 
     const selected = [];
     const usedStems = new Set();

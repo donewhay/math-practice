@@ -407,7 +407,7 @@
     const a = document.createElement('a');
     const dateStr = new Date().toISOString().slice(0, 10);
     a.href = url;
-    a.download = `math8_backup_${dateStr}.json`;
+    a.download = `junior_math_backup_${dateStr}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -579,7 +579,8 @@
     });
 
     const student = getActiveStudent();
-    const examCode = `M8-${semester === '八上' ? 'U' : 'D'}-${String(Math.floor(1000 + Math.random() * 9000))}`;
+    const prefix = NS.SEMESTER_META?.[semester]?.codePrefix || 'M8-U';
+    const examCode = `${prefix}-${String(Math.floor(1000 + Math.random() * 9000))}`;
     const examObj = {
       examId: examCode,
       createdAt: new Date().toLocaleDateString('zh-TW'),
