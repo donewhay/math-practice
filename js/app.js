@@ -12,6 +12,8 @@
   const LEGACY_ACCOUNTS_KEY = 'math8_student_accounts_v3';
   const ACTIVE_STUDENT_KEY = 'math8_active_student_id_v4';
   const LEGACY_ACTIVE_KEY = 'math8_active_student_id_v3';
+  const APP_MODE_KEY = 'math8_app_mode_v5';
+  const CAP_CONFIG_KEY = 'math8_cap_config_v5';
 
   function makeDefaultVersions() {
     const map = {};
@@ -48,6 +50,7 @@
     savedExams: [],
     mistakes: [],
     currentExam: null,
+    lastGradedExam: null,
     userAnswers: {},
     activeInputId: null,
     timerInterval: null,
@@ -207,8 +210,29 @@
       } else if (state.accounts.length > 0 && savedActive !== '__LOGGED_OUT__') {
         switchActiveStudent(state.accounts[0].studentId, false);
       }
+
+      const savedMode = localStorage.getItem(APP_MODE_KEY);
+      if (savedMode === 'cap' || savedMode === 'exam') {
+        state.appMode = savedMode;
+      }
+      const rawCapCfg = localStorage.getItem(CAP_CONFIG_KEY);
+      if (rawCapCfg) {
+        const parsedCap = JSON.parse(rawCapCfg);
+        if (parsedCap && typeof parsedCap === 'object') {
+          state.capConfig = { ...state.capConfig, ...parsedCap };
+        }
+      }
     } catch (e) {
       console.error('讀取本機資料失敗:', e);
+    }
+  }
+
+  function saveModePrefsToStorage() {
+    try {
+      localStorage.setItem(APP_MODE_KEY, state.appMode);
+      localStorage.setItem(CAP_CONFIG_KEY, JSON.stringify(state.capConfig));
+    } catch (e) {
+      // 忽略私密模式儲存例外
     }
   }
 
@@ -521,15 +545,19 @@
     document.getElementById(`view-${viewName}`).classList.remove('hidden');
 
     document.querySelectorAll('.nav-btn').forEach(btn => {
-      btn.className = 'nav-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5 shrink-0';
+      btn.className = 'nav-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-white/85 hover:text-white flex items-center gap-1.5 shrink-0';
     });
     const activeTabId = (viewName === 'exam' || viewName === 'result') ? 'nav-dashboard' : `nav-${viewName}`;
     const activeBtn = document.getElementById(activeTabId);
     if (activeBtn) {
-      activeBtn.className = 'nav-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-slate-900 shadow-sm flex items-center gap-1.5 shrink-0';
+      activeBtn.className = 'nav-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-stone-900 shadow-sm flex items-center gap-1.5 shrink-0';
     }
 
-    if (viewName === 'dashboard') renderDashboard();
+    if (viewName === 'dashboard') {
+      renderDashboard();
+    } else if (viewName !== 'exam' && viewName !== 'result') {
+      applyThemeAtmosphere(state.appMode === 'cap');
+    }
     if (viewName === 'photo-grade') renderPhotoGraderView();
     if (viewName === 'mistakes') renderMistakesView(state.mistakeFilter, state.mistakeSubjectFilter);
     if (viewName === 'history') renderHistoryView();
@@ -564,6 +592,7 @@
 
   function selectAppMode(mode) {
     state.appMode = mode === 'cap' ? 'cap' : 'exam';
+    saveModePrefsToStorage();
     renderDashboard();
   }
 
@@ -572,38 +601,54 @@
       state.capConfig = { capSubject: 'social', socialSubMode: 'all', rangeId: 'all', formatId: 'quick30', targetId: 'five_a_pp' };
     }
     state.capConfig[field] = value;
+    saveModePrefsToStorage();
     renderDashboard();
   }
 
   function applyThemeAtmosphere(isCap) {
-    document.body.classList.toggle('mode-cap', isCap);
+    document.body.classList.toggle('mode-cap', !!isCap);
+    const header = document.getElementById('main-header');
+    const accentBar = document.getElementById('dashboard-accent-bar');
     const logoBadge = document.getElementById('brand-logo-badge');
     const brandSub = document.getElementById('brand-mode-subtitle');
     const switchText = document.getElementById('header-switch-text');
     const tabExam = document.getElementById('mode-tab-exam');
     const tabCap = document.getElementById('mode-tab-cap');
+    const capBadge = document.getElementById('mode-tab-cap-badge');
 
+    if (header) {
+      header.classList.toggle('app-header-cap', !!isCap);
+      header.classList.toggle('app-header-exam', !isCap);
+    }
+    if (accentBar) {
+      accentBar.classList.toggle('accent-bar-cap', !!isCap);
+      accentBar.classList.toggle('accent-bar-exam', !isCap);
+    }
     if (logoBadge) {
-      logoBadge.className = isCap
-        ? 'w-8 h-8 rounded-xl bg-gradient-to-br from-rose-800 to-amber-600 text-white flex items-center justify-center shadow-sm transition-all'
-        : 'w-8 h-8 rounded-xl bg-gradient-to-br from-teal-700 to-emerald-600 text-white flex items-center justify-center shadow-sm transition-all';
+      logoBadge.classList.toggle('logo-badge-cap', !!isCap);
+      logoBadge.classList.toggle('logo-badge-exam', !isCap);
     }
     if (brandSub) {
-      brandSub.textContent = isCap ? '會考總複習 · 5A++ 金榜衝刺' : '段考進度 · 書房精熟模式';
+      const isFiveA = !state.capConfig || state.capConfig.targetId !== 'a_plus';
+      brandSub.textContent = isCap
+        ? (isFiveA ? '會考總複習 · 5A++ 金榜衝刺' : '會考總複習 · 精熟保 A 實戰')
+        : '段考進度 · 書房精熟模式';
       brandSub.className = isCap
-        ? 'text-[10px] font-semibold text-rose-700 tracking-wide'
-        : 'text-[10px] font-semibold text-teal-700 tracking-wide';
+        ? 'text-[11px] font-medium text-amber-100/95 tracking-wide'
+        : 'text-[11px] font-medium text-teal-100/90 tracking-wide';
+    }
+    if (capBadge) {
+      const isFiveA = !state.capConfig || state.capConfig.targetId !== 'a_plus';
+      capBadge.textContent = isFiveA ? '5A++' : '保A';
     }
     if (switchText) {
-      switchText.className = isCap ? 'text-rose-700' : 'text-teal-700';
+      switchText.className = 'text-amber-200';
     }
     if (tabExam && tabCap) {
-      tabExam.className = !isCap
-        ? 'py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all bg-teal-700 text-white shadow-sm'
-        : 'py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all text-stone-600 hover:bg-stone-100';
-      tabCap.className = isCap
-        ? 'py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all bg-gradient-to-r from-rose-800 to-amber-700 text-white shadow-sm'
-        : 'py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all text-stone-600 hover:bg-stone-100';
+      tabExam.classList.toggle('is-active-exam', !isCap);
+      if (tabExam.setAttribute) tabExam.setAttribute('aria-pressed', String(!isCap));
+      tabCap.classList.toggle('is-active-cap', !!isCap);
+      if (tabCap.setAttribute) tabCap.setAttribute('aria-pressed', String(!!isCap));
     }
   }
 
@@ -624,17 +669,35 @@
     const printBtn = document.getElementById('btn-generate-print');
 
     if (isCap) {
+      const missingBanner = document.getElementById('cap-engine-missing-banner');
+      if (!NS.CAP_CONFIG || typeof NS.getCapExamSpec !== 'function') {
+        if (missingBanner) missingBanner.classList.remove('hidden');
+        if (headingEl) headingEl.textContent = '國中會考總複習出卷中心';
+        if (subheadingEl) subheadingEl.textContent = '請同步更新 js/engine.js 後重新整理即可啟用會考出卷';
+        if (onlineBtn) {
+          onlineBtn.disabled = true;
+          onlineBtn.className = 'flex-1 py-3.5 px-6 rounded-2xl bg-stone-200 text-stone-500 font-bold text-base flex items-center justify-center gap-2 cursor-not-allowed';
+          onlineBtn.innerHTML = `<i data-lucide="alert-triangle" class="w-4 h-4"></i><span>請先更新 js/engine.js（v5.1）</span>`;
+        }
+        if (printBtn) {
+          printBtn.disabled = true;
+          printBtn.className = 'py-3.5 px-5 rounded-2xl bg-stone-100 text-stone-400 border border-stone-200 font-semibold text-sm flex items-center justify-center gap-2 cursor-not-allowed';
+        }
+        refreshIcons();
+        return;
+      }
+      if (missingBanner) missingBanner.classList.add('hidden');
+
       const cfg = state.capConfig;
       const capSubCfg = NS.CAP_CONFIG.subjects[cfg.capSubject] || NS.CAP_CONFIG.subjects.social;
       const capRangeCfg = NS.CAP_CONFIG.ranges[cfg.rangeId] || NS.CAP_CONFIG.ranges.all;
-      const capTargetCfg = NS.CAP_CONFIG.targets[cfg.targetId] || NS.CAP_CONFIG.targets.five_a_pp;
       const spec = NS.getCapExamSpec(cfg.capSubject, cfg.formatId);
       const fullSpec = NS.getCapExamSpec(cfg.capSubject, 'full');
 
       if (headingEl) headingEl.textContent = '國中會考總複習出卷中心';
       if (subheadingEl) subheadingEl.textContent = '跨冊大融合、社會三科 1:1:1 合卷、交卷即時換算預估 A++～C 等第';
       if (specPill) {
-        specPill.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold shrink-0 self-start sm:self-center';
+        specPill.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border spec-pill-cap text-xs font-semibold shrink-0 self-start sm:self-center';
       }
       if (specText) specText.textContent = `${spec.questionCount} 題 · 會考倒數 ${spec.minutes} 分鐘`;
 
@@ -650,21 +713,12 @@
           btn.dataset.capRange === cfg.rangeId ||
           btn.dataset.capFormat === cfg.formatId ||
           btn.dataset.capTarget === cfg.targetId;
-        btn.className = btn.className
-          .replace(/border-rose-700|bg-rose-50|text-rose-800|shadow-sm|border-stone-200|bg-white|text-stone-700|hover:bg-stone-50/g, '')
-          .trim() +
-          (isMatch
-            ? ' border-rose-700 bg-rose-50 text-rose-800 shadow-sm'
-            : ' border-stone-200 bg-white text-stone-700 hover:bg-stone-50');
+        btn.classList.toggle('is-selected', isMatch);
       });
 
       document.querySelectorAll('.cap-sub-btn').forEach(btn => {
         const isMatch = btn.dataset.capSocial === cfg.socialSubMode;
-        btn.className = `cap-sub-btn py-1.5 px-2 rounded-lg border text-xs font-semibold transition-all ${
-          isMatch
-            ? 'border-amber-700 bg-amber-600 text-white shadow-sm'
-            : 'border-amber-200 bg-white text-amber-900 hover:bg-amber-100/60'
-        }`;
+        btn.classList.toggle('is-selected', isMatch);
       });
 
       const subTitle = cfg.capSubject === 'social'
@@ -684,12 +738,12 @@
 
       if (onlineBtn) {
         onlineBtn.disabled = false;
-        onlineBtn.className = 'flex-1 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-rose-800 to-amber-700 hover:from-rose-900 hover:to-amber-800 active:scale-[0.99] text-white font-bold text-base shadow-sm flex items-center justify-center gap-2 transition-all';
+        onlineBtn.className = 'flex-1 py-3.5 px-6 rounded-2xl cta-btn-cap active:scale-[0.99] font-bold text-base shadow-sm flex items-center justify-center gap-2';
         onlineBtn.innerHTML = `<i data-lucide="flame" class="w-4 h-4"></i><span>產生 ${spec.questionCount} 題會考${escapeHtml(capSubCfg.name)}模擬卷</span>`;
       }
       if (printBtn) {
         printBtn.disabled = false;
-        printBtn.className = 'py-3.5 px-5 rounded-2xl bg-white hover:bg-stone-50 active:scale-[0.99] text-stone-700 border border-stone-300 font-semibold text-sm flex items-center justify-center gap-2 transition-all';
+        printBtn.className = 'py-3.5 px-5 rounded-2xl bg-white hover:bg-stone-50 active:scale-[0.99] text-stone-700 border border-stone-300 font-semibold text-sm flex items-center justify-center gap-2';
       }
     } else {
       const { semester, schoolType } = state.profile;
@@ -702,7 +756,7 @@
       if (headingEl) headingEl.textContent = '模擬段考出卷設定';
       if (subheadingEl) subheadingEl.textContent = '依個人版本、公私中強度與累次作答弱點自動配題';
       if (specPill) {
-        specPill.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-teal-50 border border-teal-100 text-teal-800 text-xs font-semibold shrink-0 self-start sm:self-center';
+        specPill.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border spec-pill-exam text-xs font-semibold shrink-0 self-start sm:self-center';
       }
       if (specText) specText.textContent = '30 題 · 模擬段考倒數 45 分鐘';
 
@@ -793,7 +847,7 @@
 
         if (onlineBtn) {
           onlineBtn.disabled = false;
-          onlineBtn.className = 'flex-1 py-3.5 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 active:scale-[0.99] text-white font-bold text-base shadow-sm flex items-center justify-center gap-2 transition-all';
+          onlineBtn.className = 'flex-1 py-3.5 px-6 rounded-2xl cta-btn-exam active:scale-[0.99] font-bold text-base shadow-sm flex items-center justify-center gap-2';
           onlineBtn.innerHTML = `<i data-lucide="play" class="w-4 h-4 fill-current"></i><span>產生 30 題${escapeHtml(NS.SUBJECTS[subject].name)}段考卷</span>`;
         }
         if (printBtn) {
@@ -827,6 +881,10 @@
 
     // 分流：會考總複習模式（CAP）
     if (state.appMode === 'cap') {
+      if (!NS.CAP_CONFIG || typeof NS.generateCapExamQuestions !== 'function') {
+        showToast('偵測到 js/engine.js 尚未同步至 v5.1，請重新上傳 js/engine.js 並強制重整頁面', 'error');
+        return;
+      }
       const cfg = state.capConfig;
       const subCfg = NS.CAP_CONFIG.subjects[cfg.capSubject] || NS.CAP_CONFIG.subjects.social;
       const rangeCfg = NS.CAP_CONFIG.ranges[cfg.rangeId] || NS.CAP_CONFIG.ranges.all;
@@ -961,6 +1019,7 @@
     const choiceCount = examObj.questions.filter(q => q.type === 'choice').length;
     const fillCount = examObj.questions.length - choiceCount;
     const isCapExam = examObj.examMode === 'cap';
+    applyThemeAtmosphere(isCapExam);
     const limitMin = examObj.timeLimitMinutes || NS.FIXED_TIME_MINUTES;
     const tierNote = isCapExam
       ? examObj.capTargetName || '會考總複習'
@@ -994,6 +1053,8 @@
     const symbolBar = document.getElementById('math-symbol-toolbar');
 
     submitBtn.classList.toggle('hidden', isReadonly);
+    submitBtn.classList.toggle('cta-btn-cap', isCapExam);
+    submitBtn.classList.toggle('cta-btn-exam', !isCapExam);
     viewReportBtn.classList.toggle('hidden', !isReadonly);
     timerBox.classList.toggle('hidden', isReadonly);
     readonlyBanner.classList.toggle('hidden', !isReadonly);
@@ -1139,6 +1200,7 @@
     switchView('exam');
     updateExamProgressText();
     renderMathInElementSafe(document.getElementById('view-exam'));
+    window.scrollTo({ top: 0, behavior: 'auto' });
 
     if (!isReadonly) {
       startExamCountdown();
@@ -1231,7 +1293,9 @@
       if (remain === 0) {
         clearInterval(state.timerInterval);
         state.timerInterval = null;
-        showToast('模擬段考 45 分鐘時間到，系統已自動交卷批改', 'warning');
+        const limitM = state.currentExam?.timeLimitMinutes || NS.FIXED_TIME_MINUTES;
+        const modeTitle = state.currentExam?.examMode === 'cap' ? '會考模擬卷' : '模擬段考';
+        showToast(`${modeTitle} ${limitM} 分鐘時間到，系統已自動交卷批改`, 'warning');
         executeOnlineExamSubmission();
       }
     };
@@ -1410,10 +1474,38 @@
     renderGradingResult(exam, results, exam.score ?? Math.round((correctCount / results.length) * 100), correctCount, conceptStats);
   }
 
+  function retestCurrentExam() {
+    const refExam = state.lastGradedExam || state.currentExam;
+    if (refExam && refExam.examMode === 'cap') {
+      state.appMode = 'cap';
+      state.capConfig = {
+        ...state.capConfig,
+        capSubject: refExam.capSubject || state.capConfig.capSubject,
+        socialSubMode: refExam.capSocialSubMode || state.capConfig.socialSubMode,
+        rangeId: refExam.capRangeId || state.capConfig.rangeId,
+        formatId: refExam.capFormatId || state.capConfig.formatId,
+        targetId: refExam.capTargetId || state.capConfig.targetId
+      };
+      saveModePrefsToStorage();
+    } else if (refExam && refExam.examMode === 'exam') {
+      state.appMode = 'exam';
+      saveModePrefsToStorage();
+    }
+    generateNewExam('online');
+  }
+
   function renderGradingResult(exam, results, score, correctCount, conceptStats) {
+    state.lastGradedExam = exam;
     const subject = exam.subject || 'math';
     const subDisplay = NS.getSubjectDisplayName(subject, exam.semester);
     const isCapExam = exam.examMode === 'cap';
+    applyThemeAtmosphere(isCapExam);
+
+    const scoreBox = document.getElementById('result-score-box');
+    if (scoreBox) {
+      scoreBox.classList.toggle('score-box-cap', isCapExam);
+      scoreBox.classList.toggle('score-box-exam', !isCapExam);
+    }
 
     document.getElementById('result-total-score').textContent = score;
     document.getElementById('result-exam-id').textContent = exam.examId;
@@ -1464,8 +1556,8 @@
     const retestBtn = document.getElementById('btn-result-retest');
     if (retestBtn) {
       retestBtn.className = isCapExam
-        ? 'px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-800 to-amber-700 hover:from-rose-900 hover:to-amber-800 text-white text-sm font-bold'
-        : 'px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold';
+        ? 'px-4 py-2.5 rounded-xl cta-btn-cap text-sm font-bold'
+        : 'px-4 py-2.5 rounded-xl cta-btn-exam text-sm font-bold';
       retestBtn.textContent = isCapExam ? '再測一卷會考衝刺' : '依本次弱項再測 30 題';
     }
 
@@ -2125,6 +2217,7 @@
     selectAppMode,
     selectCapOption,
     generateNewExam,
+    retestCurrentExam,
     openStudentAuthModal,
     closeStudentAuthModal,
     selectSavedStudentFromModal,

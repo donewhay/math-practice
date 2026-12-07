@@ -22,13 +22,165 @@
   <style>
     body {
       font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: linear-gradient(180deg, #edf6f3 0%, #f7f5ef 36%, #f4f1ea 100%);
+      background: linear-gradient(180deg, #e7f3ee 0%, #f5f1e8 32%, #efe9dc 100%);
       color: #1c1917;
       transition: background 0.35s ease;
     }
 
     body.mode-cap {
-      background: linear-gradient(180deg, #fdf1ea 0%, #faf5ed 38%, #f5efe6 100%);
+      background: linear-gradient(180deg, #fae8df 0%, #f9f0e3 36%, #f2e6d8 100%);
+    }
+
+    body.mode-cap ::selection {
+      background: #ffe4e6;
+      color: #881337;
+    }
+
+    /* 原生雙模式主題樣式（不依賴 Tailwind Play CDN 動態掃描，零白字閃爍、離線同樣穩定） */
+    .app-header-exam {
+      background: linear-gradient(90deg, #134e4a 0%, #115e59 52%, #065f46 100%);
+      border-bottom: 1px solid rgba(19, 78, 74, 0.35);
+    }
+
+    .app-header-cap {
+      background: linear-gradient(90deg, #4c0519 0%, #881337 52%, #92400e 100%);
+      border-bottom: 1px solid rgba(76, 5, 25, 0.35);
+    }
+
+    .accent-bar-exam {
+      background: linear-gradient(90deg, #0f766e 0%, #059669 55%, #fbbf24 100%);
+    }
+
+    .accent-bar-cap {
+      background: linear-gradient(90deg, #9f1239 0%, #d97706 58%, #facc15 100%);
+    }
+
+    .logo-badge-exam {
+      background: #fbbf24;
+      color: #042f2e;
+    }
+
+    .logo-badge-cap {
+      background: #fcd34d;
+      color: #4c0519;
+    }
+
+    .mode-tab-btn {
+      background: transparent;
+      color: #57534e;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .mode-tab-btn:hover {
+      background: #f5f5f4;
+      color: #1c1917;
+    }
+
+    .mode-tab-btn.is-active-exam {
+      background: #115e59;
+      color: #ffffff;
+      box-shadow: 0 2px 8px -2px rgba(17, 94, 89, 0.45);
+    }
+
+    .mode-tab-btn.is-active-exam:hover {
+      background: #0f766e;
+      color: #ffffff;
+    }
+
+    .mode-tab-btn.is-active-cap {
+      background: linear-gradient(90deg, #9f1239 0%, #b45309 100%);
+      color: #ffffff;
+      box-shadow: 0 2px 8px -2px rgba(159, 18, 57, 0.45);
+    }
+
+    .mode-tab-btn.is-active-cap:hover {
+      background: linear-gradient(90deg, #881337 0%, #92400e 100%);
+      color: #ffffff;
+    }
+
+    .spec-pill-exam {
+      background: #f0fdfa;
+      border-color: #ccfbf1;
+      color: #115e59;
+    }
+
+    .spec-pill-cap {
+      background: #fff1f2;
+      border-color: #fecdd3;
+      color: #9f1239;
+    }
+
+    .cap-opt-btn {
+      border-color: #e7e5e4;
+      background: #ffffff;
+      color: #44403c;
+      cursor: pointer;
+    }
+
+    .cap-opt-btn:hover {
+      background: #fafaf9;
+      border-color: #d6d3d1;
+    }
+
+    .cap-opt-btn.is-selected {
+      border-color: #be123c;
+      background: #fff1f2;
+      color: #9f1239;
+      box-shadow: 0 1px 3px rgba(159, 18, 57, 0.14);
+    }
+
+    .cap-opt-btn.is-selected:hover {
+      background: #ffe4e6;
+      border-color: #9f1239;
+    }
+
+    .cap-sub-btn {
+      border-color: #fde68a;
+      background: #ffffff;
+      color: #78350f;
+      cursor: pointer;
+    }
+
+    .cap-sub-btn:hover {
+      background: rgba(254, 243, 199, 0.7);
+    }
+
+    .cap-sub-btn.is-selected {
+      border-color: #b45309;
+      background: #d97706;
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(180, 83, 9, 0.25);
+    }
+
+    .cta-btn-exam {
+      background: #0f766e;
+      color: #ffffff;
+    }
+
+    .cta-btn-exam:hover {
+      background: #115e59;
+    }
+
+    .cta-btn-cap {
+      background: linear-gradient(90deg, #9f1239 0%, #b45309 100%);
+      color: #ffffff;
+    }
+
+    .cta-btn-cap:hover {
+      background: linear-gradient(90deg, #881337 0%, #92400e 100%);
+    }
+
+    .score-box-exam {
+      background: #f0fdfa;
+      border-color: #ccfbf1;
+      color: #115e59;
+    }
+
+    .score-box-cap {
+      background: #fff1f2;
+      border-color: #fecdd3;
+      color: #9f1239;
     }
 
     .katex {
@@ -246,45 +398,48 @@
     </div>
   </div>
 
-  <!-- 書香質感頂部導覽列（隨段考／會考模式變換主徽章氛圍） -->
-  <header class="no-print bg-white/90 backdrop-blur-md border-b border-stone-200/80 sticky top-0 z-30">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 min-h-[62px] py-2 flex flex-wrap items-center justify-between gap-2.5">
+  <!-- 書香質感頂部導覽列（深翠森林青 ↔ 尊爵緋紅金榜，雙模式一眼識別） -->
+  <header id="main-header" class="no-print app-header-exam text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 min-h-[64px] py-2 flex flex-wrap items-center justify-between gap-2.5">
       <div class="flex items-center justify-between gap-2 w-full sm:w-auto">
         <!-- 品牌名稱 -->
         <div class="flex items-center gap-2.5 cursor-pointer shrink-0" onclick="switchView('dashboard')">
-          <div id="brand-logo-badge" class="w-8 h-8 rounded-xl bg-gradient-to-br from-teal-700 to-emerald-600 text-white flex items-center justify-center shadow-sm transition-all">
-            <i data-lucide="book-open-check" class="w-4 h-4"></i>
+          <div id="brand-logo-badge" class="w-9 h-9 rounded-xl logo-badge-exam flex items-center justify-center shadow-sm">
+            <i data-lucide="book-open-check" class="w-5 h-5"></i>
           </div>
           <div class="leading-tight">
-            <span class="font-bold text-stone-900 text-sm sm:text-base tracking-tight block">國中全科測驗系統</span>
-            <span id="brand-mode-subtitle" class="text-[10px] font-semibold text-teal-700 tracking-wide">段考進度 · 書房精熟模式</span>
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold text-white text-sm sm:text-base tracking-tight">國中全科測驗系統</span>
+              <span class="px-1.5 py-0.5 rounded bg-white/15 text-amber-200 text-[10px] font-bold">v5.1</span>
+            </div>
+            <span id="brand-mode-subtitle" class="text-[11px] font-medium text-teal-100/90 tracking-wide">段考進度 · 書房精熟模式</span>
           </div>
         </div>
       </div>
 
       <!-- 核心分頁切換 -->
-      <nav class="flex items-center gap-1 bg-stone-100/90 p-1 rounded-xl flex-wrap sm:flex-nowrap border border-stone-200/60">
+      <nav class="flex items-center gap-1 bg-black/20 p-1 rounded-xl flex-wrap sm:flex-nowrap border border-white/10">
         <button onclick="switchView('dashboard')" id="nav-dashboard" class="nav-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-stone-900 shadow-sm shrink-0">
           出題測驗
         </button>
-        <button onclick="switchView('photo-grade')" id="nav-photo-grade" class="nav-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-stone-600 hover:text-stone-900 shrink-0">
+        <button onclick="switchView('photo-grade')" id="nav-photo-grade" class="nav-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-white/85 hover:text-white shrink-0">
           拍照批改
         </button>
-        <button onclick="switchView('mistakes')" id="nav-mistakes" class="nav-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-stone-600 hover:text-stone-900 flex items-center gap-1.5 shrink-0">
+        <button onclick="switchView('mistakes')" id="nav-mistakes" class="nav-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-white/85 hover:text-white flex items-center gap-1.5 shrink-0">
           <span>錯題訂正</span>
-          <span id="nav-mistake-badge" class="hidden px-1.5 py-0.5 text-[11px] leading-none font-bold rounded-full bg-rose-600 text-white">0</span>
+          <span id="nav-mistake-badge" class="hidden px-1.5 py-0.5 text-[11px] leading-none font-bold rounded-full bg-amber-400 text-stone-950">0</span>
         </button>
-        <button onclick="switchView('history')" id="nav-history" class="nav-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-stone-600 hover:text-stone-900 shrink-0">
+        <button onclick="switchView('history')" id="nav-history" class="nav-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-white/85 hover:text-white shrink-0">
           學習紀錄
         </button>
       </nav>
 
       <!-- 單一考生身分膠囊 -->
-      <button onclick="openStudentAuthModal(false)" class="px-3 py-1.5 rounded-xl border border-stone-200 hover:border-teal-400 bg-white text-xs font-semibold text-stone-700 flex items-center gap-1.5 transition-colors shrink-0">
-        <span id="header-student-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+      <button onclick="openStudentAuthModal(false)" class="px-3 py-1.5 rounded-xl border border-white/25 hover:bg-white/15 bg-white/10 text-xs font-semibold text-white flex items-center gap-1.5 transition-colors shrink-0">
+        <span id="header-student-dot" class="w-2 h-2 rounded-full bg-amber-300"></span>
         <span id="header-student-label">未登入</span>
-        <span class="text-stone-300">|</span>
-        <span id="header-switch-text" class="text-teal-700">切換</span>
+        <span class="text-white/40">|</span>
+        <span id="header-switch-text" class="text-amber-200">切換</span>
       </button>
     </div>
   </header>
@@ -295,21 +450,23 @@
     <!-- ==================== VIEW 1: DASHBOARD (雙模式出卷中心：段考進度 × 會考總複習) ==================== -->
     <section id="view-dashboard" class="max-w-2xl mx-auto space-y-5">
 
-      <!-- 頂部雙模式切換膠囊開關 -->
-      <div class="bg-white/95 rounded-2xl border border-stone-200/90 p-1.5 academy-card grid grid-cols-2 gap-1.5">
-        <button type="button" id="mode-tab-exam" onclick="selectAppMode('exam')" class="py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all bg-teal-700 text-white shadow-sm">
-          <i data-lucide="calendar-range" class="w-4 h-4"></i>
-          <span>段考進度模式</span>
+      <!-- 頂部雙模式切換膠囊開關（原生 CSS 瞬切，無白字閃爍） -->
+      <div class="bg-white/95 rounded-2xl border border-stone-200/90 p-1.5 academy-card grid grid-cols-2 gap-1.5" role="tablist" aria-label="測驗模式切換">
+        <button type="button" id="mode-tab-exam" role="tab" aria-pressed="true" onclick="selectAppMode('exam')" class="mode-tab-btn is-active-exam py-3 px-3 sm:px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2">
+          <i data-lucide="calendar-range" class="w-4 h-4 pointer-events-none"></i>
+          <span class="pointer-events-none">段考進度模式</span>
         </button>
-        <button type="button" id="mode-tab-cap" onclick="selectAppMode('cap')" class="py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all text-stone-600 hover:bg-stone-100">
-          <i data-lucide="flame" class="w-4 h-4"></i>
-          <span>會考總複習模式</span>
-          <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800">5A++</span>
+        <button type="button" id="mode-tab-cap" role="tab" aria-pressed="false" onclick="selectAppMode('cap')" class="mode-tab-btn py-3 px-3 sm:px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2">
+          <i data-lucide="flame" class="w-4 h-4 pointer-events-none"></i>
+          <span class="pointer-events-none">會考總複習模式</span>
+          <span id="mode-tab-cap-badge" class="pointer-events-none px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-900">5A++</span>
         </button>
       </div>
 
-      <!-- 主出卷卡片 -->
-      <div id="dashboard-main-card" class="bg-white rounded-3xl border border-stone-200/90 academy-card p-6 sm:p-8 space-y-7 transition-all">
+      <!-- 主出卷卡片（頂部漸層書封條隨模式變換） -->
+      <div id="dashboard-main-card" class="bg-white rounded-3xl border border-stone-200/90 academy-card overflow-hidden">
+        <div id="dashboard-accent-bar" class="h-1.5 w-full accent-bar-exam"></div>
+        <div class="p-6 sm:p-8 space-y-7">
 
         <!-- 動態標題與規格膠囊 -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-stone-100">
@@ -317,7 +474,7 @@
             <h1 id="dashboard-heading" class="text-xl sm:text-2xl font-bold text-stone-900 tracking-tight">模擬段考出卷設定</h1>
             <p id="dashboard-subheading" class="text-sm text-stone-500 mt-1">依個人版本、公私中強度與累次作答弱點自動配題</p>
           </div>
-          <div id="dashboard-spec-pill" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-teal-50 border border-teal-100 text-teal-800 text-xs font-semibold shrink-0 self-start sm:self-center">
+          <div id="dashboard-spec-pill" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border spec-pill-exam text-xs font-semibold shrink-0 self-start sm:self-center">
             <i data-lucide="clock" class="w-3.5 h-3.5"></i>
             <span id="dashboard-spec-text">30 題 · 模擬段考倒數 45 分鐘</span>
           </div>
@@ -403,6 +560,10 @@
 
         <!-- ========== 面板 B：會考總複習模式（CAP 5A++） ========== -->
         <div id="panel-cap-mode" class="hidden space-y-6">
+          <!-- 引擎版本防呆提醒（僅在漏傳 js/engine.js 時顯示） -->
+          <div id="cap-engine-missing-banner" class="hidden rounded-2xl bg-rose-50 border border-rose-300 px-4 py-3 text-xs text-rose-900 leading-relaxed">
+            <strong>偵測到會考引擎模組尚未同步：</strong>請確認已將最新版的 <code>js/engine.js</code> 一併更新／上傳至網站目錄，並按 <code>Ctrl + F5</code> 強制重新整理。
+          </div>
           <!-- 1. 會考五大考科（含社會合科） -->
           <div>
             <label class="block text-xs font-semibold text-stone-600 mb-2">會考五大考科（社會含歷＋地＋公合科）</label>
@@ -479,7 +640,7 @@
 
         <!-- 主要行動按鈕（段考／會考共用，依模式切換文案與配色） -->
         <div class="pt-1 flex flex-col sm:flex-row gap-3">
-          <button id="btn-generate-online" onclick="generateNewExam('online')" class="flex-1 py-3.5 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 active:scale-[0.99] text-white font-bold text-base shadow-sm flex items-center justify-center gap-2 transition-all">
+          <button id="btn-generate-online" onclick="generateNewExam('online')" class="flex-1 py-3.5 px-6 rounded-2xl cta-btn-exam active:scale-[0.99] font-bold text-base shadow-sm flex items-center justify-center gap-2">
             <i data-lucide="play" class="w-4 h-4 fill-current"></i>
             <span id="btn-generate-online-text">產生 30 題段考卷</span>
           </button>
@@ -489,6 +650,7 @@
           </button>
         </div>
 
+        </div>
       </div>
     </section>
 
@@ -535,7 +697,7 @@
               <span>列印</span>
             </button>
 
-            <button id="btn-submit-online" onclick="submitOnlineExam()" class="px-4 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5">
+            <button id="btn-submit-online" onclick="submitOnlineExam()" class="px-4 py-1.5 rounded-xl cta-btn-exam text-xs sm:text-sm font-bold flex items-center gap-1.5">
               <i data-lucide="check" class="w-4 h-4"></i>
               <span>交卷批改</span>
             </button>
@@ -614,9 +776,9 @@
       <div class="bg-white rounded-3xl border border-stone-200 p-6 sm:p-8 academy-card space-y-5">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div class="flex items-center gap-5">
-            <div class="w-20 h-20 rounded-2xl bg-teal-50 border border-teal-100 flex flex-col items-center justify-center shrink-0">
-              <span class="text-xs font-semibold text-teal-700">總分</span>
-              <span id="result-total-score" class="text-3xl font-bold text-teal-800">0</span>
+            <div id="result-score-box" class="w-20 h-20 rounded-2xl border score-box-exam flex flex-col items-center justify-center shrink-0">
+              <span class="text-xs font-semibold opacity-85">總分</span>
+              <span id="result-total-score" class="text-3xl font-bold">0</span>
             </div>
             <div>
               <div class="flex flex-wrap items-center gap-2">
@@ -632,7 +794,7 @@
             <button onclick="switchView('mistakes')" class="px-4 py-2.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-sm font-semibold">
               前往錯題訂正
             </button>
-            <button id="btn-result-retest" onclick="generateNewExam('online')" class="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold">
+            <button id="btn-result-retest" onclick="retestCurrentExam()" class="px-4 py-2.5 rounded-xl cta-btn-exam text-sm font-bold">
               依本次弱項再測一卷
             </button>
           </div>
@@ -819,24 +981,24 @@
     </div>
   </div>
 
-  <!-- 多檔純靜態模組依序載入（國中全科七～九年級，同時相容本機 file:// 雙擊與 GitHub Pages） -->
-  <script src="js/curriculum.js"></script>
-  <script src="js/questions-7a.js"></script>
-  <script src="js/questions-7b.js"></script>
-  <script src="js/questions-8a.js"></script>
-  <script src="js/questions-8b.js"></script>
-  <script src="js/questions-9a.js"></script>
-  <script src="js/questions-9b.js"></script>
-  <script src="js/questions-chinese.js"></script>
-  <script src="js/questions-chinese-plus.js"></script>
-  <script src="js/questions-science.js"></script>
-  <script src="js/questions-english.js"></script>
-  <script src="js/questions-history.js"></script>
-  <script src="js/questions-geography.js"></script>
-  <script src="js/questions-civics.js"></script>
-  <script src="js/engine.js"></script>
-  <script src="js/app.js"></script>
-  <!-- 模組載入自我檢測：若單獨移動 index.html 漏帶 js/ 資料夾，顯示明確提醒 -->
+  <!-- 多檔純靜態模組依序載入（附 v=5.1 防快取版本戳，確保 GitHub Pages 與手機瀏覽器即時更新） -->
+  <script src="js/curriculum.js?v=5.1"></script>
+  <script src="js/questions-7a.js?v=5.1"></script>
+  <script src="js/questions-7b.js?v=5.1"></script>
+  <script src="js/questions-8a.js?v=5.1"></script>
+  <script src="js/questions-8b.js?v=5.1"></script>
+  <script src="js/questions-9a.js?v=5.1"></script>
+  <script src="js/questions-9b.js?v=5.1"></script>
+  <script src="js/questions-chinese.js?v=5.1"></script>
+  <script src="js/questions-chinese-plus.js?v=5.1"></script>
+  <script src="js/questions-science.js?v=5.1"></script>
+  <script src="js/questions-english.js?v=5.1"></script>
+  <script src="js/questions-history.js?v=5.1"></script>
+  <script src="js/questions-geography.js?v=5.1"></script>
+  <script src="js/questions-civics.js?v=5.1"></script>
+  <script src="js/engine.js?v=5.1"></script>
+  <script src="js/app.js?v=5.1"></script>
+  <!-- 模組載入自我檢測：若單獨移動 index.html 漏帶 js/ 資料夾或版本不同步，顯示明確提醒 -->
   <script>
     window.addEventListener('load', function () {
       if (!window.MathPractice || typeof window.generateNewExam !== 'function') {
@@ -844,6 +1006,11 @@
         warn.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:#be123c;color:#fff;padding:12px 16px;font-size:14px;font-weight:bold;text-align:center;';
         warn.textContent = '無法載入系統程式模組（js/*.js）。請確認使用瀏覽器（Chrome / Edge）開啟完整專案資料夾中的 index.html，勿單獨移動 index.html 或在無腳本預覽器開啟。';
         document.body.prepend(warn);
+      } else if (!window.MathPractice.CAP_CONFIG || typeof window.MathPractice.generateCapExamQuestions !== 'function') {
+        var syncWarn = document.createElement('div');
+        syncWarn.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:#b45309;color:#fff;padding:10px 16px;font-size:13px;font-weight:bold;text-align:center;';
+        syncWarn.textContent = '提醒：偵測到 js/engine.js 為舊版本，會考總複習模式需要同步更新 js/engine.js 後重新整理。';
+        document.body.prepend(syncWarn);
       }
     });
   </script>
