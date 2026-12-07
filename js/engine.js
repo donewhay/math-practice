@@ -252,9 +252,14 @@
       selected.push(item);
     };
 
+    // 英文全系列強制 100% 壓軸挑戰題（S=100%）＋固定 20% 短文閱讀問答（6題＝2篇×3題）
+    const isEnglishChallenge = subject === 'english';
+
     // 私中精準高強度配額：C=0%、中階 B≈13.3%（4題）、進階 A=50%（15題）、壓軸挑戰 S≥35%（11題）；高熟練度加碼至 S=40%（12題）
     let privateQuota = null;
-    if (schoolType === '私立國中') {
+    if (isEnglishChallenge) {
+      privateQuota = { S: FIXED_QUESTION_COUNT, A: 0, B: 0 };
+    } else if (schoolType === '私立國中') {
       const avgMastery = targetConcepts.reduce((acc, c) => {
         const s = NS.readMasteryScore(mastery, subject, c);
         return acc + (typeof s === 'number' ? s : 65);
@@ -264,7 +269,7 @@
         : { S: 11, A: 15, B: 4 };
     }
 
-    // 優先將題組以完整組別納入（每張試卷最多納 2 組共讀題組，私中模式並避免題組 B 題擠壓高強度配額）
+    // 優先將題組以完整組別納入（英文固定納 2 組共 6 題＝20% 短文閱讀問答；國文最多 3 組；他科最多 2 組）
     const groupBundles = new Map();
     pool.forEach(q => {
       if (q.groupId) {
@@ -274,15 +279,19 @@
     });
     const shuffledGroupIds = shuffleArray(Array.from(groupBundles.keys()));
     const maxGroups = subject === 'chinese' ? 3 : 2;
+    const usedPassages = new Set();
     let groupsAdded = 0;
     for (const gid of shuffledGroupIds) {
       if (groupsAdded >= maxGroups) break;
       const items = groupBundles.get(gid).sort((a, b) => (a.groupOrder ?? 0) - (b.groupOrder ?? 0));
       if (items.length === 0 || selected.length + items.length > FIXED_QUESTION_COUNT) continue;
+      const pKey = items[0].passageTitle || gid;
+      if (usedPassages.has(pKey)) continue;
       if (privateQuota) {
         const addB = items.filter(it => it.tier === 'B').length;
         if (tierCounts.B + addB > privateQuota.B) continue;
       }
+      usedPassages.add(pKey);
       items.forEach(addSelected);
       groupsAdded++;
     }
@@ -699,7 +708,10 @@
       });
     });
 
-    const quota = buildCapQuotaCounts(count, targetId);
+    const isEnglishChallenge = subject === 'english';
+    const quota = isEnglishChallenge
+      ? { C: 0, B: 0, A: 0, S: count }
+      : buildCapQuotaCounts(count, targetId);
     const selected = [];
     const usedStems = new Set();
     const templateCounts = {};
@@ -718,7 +730,7 @@
       selected.push(item);
     };
 
-    // 納入跨冊共讀題組（依題數上限最多 2～3 組，且不讓題組超額壓縮壓軸與進階配額）
+    // 納入跨冊共讀題組（英文固定 20% 短文閱讀問答：30題=2篇6題、43題=3篇9題，並依文章標題去重避免同篇跨冊重複）
     const groupBundles = new Map();
     pool.forEach(q => {
       if (q.groupId) {
@@ -727,15 +739,21 @@
         groupBundles.get(gKey).push(q);
       }
     });
-    const maxGroups = count >= 40 ? 3 : count >= 25 ? 2 : 1;
+    const maxGroups = isEnglishChallenge
+      ? Math.max(1, Math.round((count * 0.2) / 3))
+      : (count >= 40 ? 3 : count >= 25 ? 2 : 1);
+    const usedPassageTitles = new Set();
     let groupsAdded = 0;
     for (const gKey of shuffleArray(Array.from(groupBundles.keys()))) {
       if (groupsAdded >= maxGroups) break;
       const items = groupBundles.get(gKey).sort((a, b) => (a.groupOrder ?? 0) - (b.groupOrder ?? 0));
       if (items.length === 0 || selected.length + items.length > count) continue;
+      const pTitle = items[0].passageTitle || gKey;
+      if (usedPassageTitles.has(pTitle)) continue;
       const addB = items.filter(it => it.tier === 'B').length;
       const addC = items.filter(it => it.tier === 'C').length;
       if (tierCounts.B + addB > quota.B || tierCounts.C + addC > quota.C) continue;
+      usedPassageTitles.add(pTitle);
       items.forEach(addSelected);
       groupsAdded++;
     }

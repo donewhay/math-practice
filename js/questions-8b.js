@@ -51,6 +51,19 @@
       acceptedAnswers: ['13'],
       explanation: '首項 $a_1 = 47$，公差 $d = -4$。令 $a_n = 47 + (n-1)(-4) < 0 \\Rightarrow 51 - 4n < 0 \\Rightarrow n > 12.75$，故自第 $13$ 項起為負數。'
     },
+    {
+      id: 'S8B-GP-01',
+      templateId: 'static_gp_01',
+      semester: '八下',
+      conceptTag: '等差數列與等差中項',
+      tier: 'A',
+      angle: 'concept',
+      type: 'choice',
+      question: '已知三數 $4, x, 36$ 依序成**等比數列**，則 $x$ 的所有可能值為何？',
+      options: ['$12$ 或 $-12$', '只有 $12$', '只有 $20$', '$18$ 或 $-18$'],
+      answer: '$12$ 或 $-12$',
+      explanation: '由等比中項性質 $x^2 = 4 \\times 36 = 144 \\Rightarrow x = \\pm 12$（切勿漏掉負公比解 $-12$！）。'
+    },
 
     // ==================== 2. 等差級數求和 ====================
     {
@@ -507,6 +520,47 @@
             answer: String(ans),
             acceptedAnswers: [String(ans)],
             explanation: `總共分為 $${m + 1}$ 個間隔，公差 $d = \\frac{${b} - ${a}}{${m + 1}} = ${d}$。插入的第 $${k}$ 個數為原數列第 $${k + 1}$ 項 $= ${a} + ${k} \\times ${d} = ${ans}$。`
+          };
+        }
+      },
+      {
+        templateId: 'd8b_gp_nth_a',
+        tier: 'A',
+        angle: 'forward',
+        gen() {
+          const a1 = F.pick([2, 3, 5, -2, -3]);
+          const r = F.pick([2, -2, 3, -3]);
+          const n = Math.abs(r) === 3 ? F.pick([4, 5]) : F.pick([5, 6]);
+          const an = a1 * Math.pow(r, n - 1);
+          return {
+            type: 'fill',
+            question: `已知一個**等比數列**的首項為 $${a1}$，公比為 $${r}$，則第 $${n}$ 項的值為何？`,
+            answer: String(an),
+            acceptedAnswers: [String(an)],
+            explanation: `等比數列第 $n$ 項公式 $a_n = a_1 r^{n-1} = (${a1}) \\times (${r})^{${n - 1}} = ${an}$。`
+          };
+        }
+      },
+      {
+        templateId: 'd8b_gp_mid_s',
+        tier: 'S',
+        angle: 'reverse',
+        gen() {
+          const r = F.pick([2, 3, 4]);
+          const a = F.pick([2, 3, 5]);
+          const mid = a * r;
+          const b = a * r * r;
+          return {
+            type: 'choice',
+            question: `已知 $a, b, c$ 三數依序成等比數列，且 $a = ${a}$、$c = ${b}$，則下列關於等比中項 $b$ 與公比 $r$ 的敘述何者**正確**？`,
+            options: [
+              `$b = ${mid}$ 或 $-${mid}$，公比可為 $${r}$ 或 $-${r}$`,
+              `$b$ 只能是正數 $${mid}$，公比必為 $${r}$`,
+              `$b = ${Math.round((a + b) / 2)}$，為首末兩項的算術平均數`,
+              `$b = ${a * b}$，公比必為 $${r * r}$`
+            ],
+            answer: `$b = ${mid}$ 或 $-${mid}$，公比可為 $${r}$ 或 $-${r}$`,
+            explanation: `等比中項滿足 $b^2 = a \\times c = ${a} \\times ${b} = ${mid * mid} \\Rightarrow b = \\pm ${mid}$，對應公比 $r = \\pm ${r}$。`
           };
         }
       },

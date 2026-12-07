@@ -730,9 +730,11 @@
         summaryLine.textContent = `會考 ${subTitle}｜${capRangeCfg.name}｜${spec.questionCount} 題（限時 ${spec.minutes} 分鐘）`;
       }
       if (statusLine) {
-        const targetNote = cfg.targetId === 'five_a_pp'
-          ? '5A++ 滿分衝刺強度（基礎 0% · 中階 ≤15% · 進階 50% · 壓軸 ≥35%）'
-          : '穩固精熟強度（保 A／A+ 均衡配題）';
+        const targetNote = cfg.capSubject === 'english'
+          ? '英文全系列 100% 壓軸挑戰題 · 內含 20% 短文閱讀問答'
+          : cfg.targetId === 'five_a_pp'
+            ? '5A++ 滿分衝刺強度（基礎 0% · 中階 ≤15% · 進階 50% · 壓軸 ≥35%）'
+            : '穩固精熟強度（保 A／A+ 均衡配題）';
         statusLine.innerHTML = `<i data-lucide="award" class="w-3.5 h-3.5 shrink-0 text-amber-600"></i><span>${targetNote} · 交卷後自動估算全國會考等第與跨冊 TOP 3 拉分弱項</span>`;
       }
 
@@ -834,8 +836,9 @@
           const s = NS.readMasteryScore(state.mastery, subject, c);
           return typeof s === 'number' && s < 60;
         });
-        const modePrefix =
-          schoolType === '私立國中'
+        const modePrefix = subject === 'english'
+          ? '英文全系列 100% 壓軸挑戰題 · 固定 20% 短文閱讀問答（2 篇 6 題）'
+          : schoolType === '私立國中'
             ? '私中高強度配額（基礎 0% · 中階 ~13% · 進階 50% · 壓軸 ≥35%）'
             : '公立適性配題模式';
 

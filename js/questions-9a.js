@@ -2,7 +2,7 @@
  * ============================================================================
  * 國中九年級上學期（九上）數學題庫與多切角動態生題模板
  * ============================================================================
- * 涵蓋 9 大核心考點（比例線段、相似三角形與面積比、相似測量應用、點線圓與切線、圓心角圓周角、圓內接四邊形與弦切角、外心內心、重心、三心綜合推理）
+ * 涵蓋 9 大核心考點（比例線段、相似三角形與面積比、相似測量應用、點線圓與切線、圓心角圓周角、圓內接四邊形與切線綜合、外心內心、重心、三心綜合推理）
  */
 (function (global) {
   'use strict';
@@ -177,12 +177,12 @@
       explanation: '圓外角等於所夾兩弧度數差的一半：$\\angle P = \\frac{110^\\circ - 34^\\circ}{2} = 38^\\circ$。'
     },
 
-    // ==================== 6. 圓內接四邊形與弦切角 ====================
+    // ==================== 6. 圓內接四邊形與切線綜合 ====================
     {
       id: 'S9A-CQ-01',
       templateId: 's9a_cq_01',
       semester: '九上',
-      conceptTag: '圓內接四邊形與弦切角',
+      conceptTag: '圓內接四邊形與切線綜合',
       tier: 'B',
       angle: 'forward',
       type: 'fill',
@@ -195,14 +195,14 @@
       id: 'S9A-CQ-02',
       templateId: 's9a_cq_02',
       semester: '九上',
-      conceptTag: '圓內接四邊形與弦切角',
+      conceptTag: '圓內接四邊形與切線綜合',
       tier: 'S',
       angle: 'context',
       type: 'fill',
-      question: '自圓外一點 $P$ 作圓的切線切於 $T$ 點，並作一割線交圓於 $A, B$ 兩點（$A$ 在 $P, B$ 之間）。若 $\\overline{PA} = 4$、$\\overline{AB} = 12$，則切線段長 $\\overline{PT}$ 為多少？',
-      answer: '8',
-      acceptedAnswers: ['8'],
-      explanation: '由切割線定理（相似三角形 $\\triangle PTA \\sim \\triangle PBT$）：$\\overline{PT}^2 = \\overline{PA} \\times \\overline{PB} = 4 \\times (4 + 12) = 64 \\Rightarrow \\overline{PT} = 8$。'
+      question: '四邊形 $ABCD$ 的四邊皆與圓 $O$ 相切（圓外切四邊形）。已知 $\\overline{AB} = 9$、$\\overline{BC} = 13$、$\\overline{CD} = 11$，若此圓的半徑為 $4$，則四邊形 $ABCD$ 的**面積**為多少？',
+      answer: '80',
+      acceptedAnswers: ['80'],
+      explanation: '由圓外切四邊形對邊和相等：$\\overline{AB} + \\overline{CD} = \\overline{BC} + \\overline{DA} \\Rightarrow 9 + 11 = 13 + \\overline{DA} \\Rightarrow \\overline{DA} = 7$。周長 $= 9+13+11+7 = 40$，面積 $= \\frac{1}{2} \\times 周長 \\times r = \\frac{1}{2} \\times 40 \\times 4 = 80$。'
     },
 
     // ==================== 7. 三角形外心與內心 ====================
@@ -699,7 +699,7 @@
       }
     ],
 
-    '圓內接四邊形與弦切角': [
+    '圓內接四邊形與切線綜合': [
       {
         templateId: 'd9a_cq_opp_c',
         tier: 'C',
@@ -717,18 +717,20 @@
         }
       },
       {
-        templateId: 'd9a_cq_chord_tan_b',
+        templateId: 'd9a_cq_circum_quad_b',
         tier: 'B',
         angle: 'forward',
         gen() {
-          const arc = F.randInt(34, 82) * 2;
-          const ang = arc / 2;
+          const ab = F.randInt(6, 15);
+          const cd = F.randInt(7, 16);
+          const bc = F.randInt(5, ab + cd - 4);
+          const da = ab + cd - bc;
           return {
             type: 'fill',
-            question: `直線 $L$ 切圓 $O$ 於 $A$ 點，$\\overline{AB}$ 為圓的一弦。若弦切角所夾的劣弧 $\\overparen{AB} = ${arc}^\\circ$，則此弦切角為多少度？（只需填數字）`,
-            answer: String(ang),
-            acceptedAnswers: [String(ang), `${ang}°`],
-            explanation: `弦切角等於所夾弧度數的一半 $= \\frac{${arc}^\\circ}{2} = ${ang}^\\circ$。`
+            question: `圓外切四邊形 $ABCD$ 中，已知 $\\overline{AB} = ${ab}$、$\\overline{BC} = ${bc}$、$\\overline{CD} = ${cd}$，則 $\\overline{DA}$ 的長度為多少？`,
+            answer: String(da),
+            acceptedAnswers: [String(da)],
+            explanation: `圓外切四邊形兩組對邊和相等：$\\overline{AB} + \\overline{CD} = \\overline{BC} + \\overline{DA} \\Rightarrow ${ab} + ${cd} = ${bc} + \\overline{DA} \\Rightarrow \\overline{DA} = ${da}$。`
           };
         }
       },
