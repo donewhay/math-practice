@@ -650,7 +650,7 @@
         angle: 'context',
         gen() {
           const side = F.randInt(20, 60);
-          const d = F.randInt(2, 8);
+          const d = F.randInt(3, 9);
           const diff = d * d;
           return {
             type: 'choice',

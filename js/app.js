@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * 國中數學測驗系統（七～九年級）— 主程式介面、本機狀態管理與互動閉環
+ * 國中全科測驗系統（七～九年級）— 主程式介面、分科狀態管理與互動閉環
  * ============================================================================
  */
 (function (global) {
@@ -13,18 +13,28 @@
   const ACTIVE_STUDENT_KEY = 'math8_active_student_id_v4';
   const LEGACY_ACTIVE_KEY = 'math8_active_student_id_v3';
 
-  const DEFAULT_PROFILE = {
-    semester: '八上',
-    schoolType: '公立國中',
-    version: '康軒'
-  };
+  function makeDefaultVersions() {
+    const map = {};
+    (NS.SUBJECT_ORDER || ['math']).forEach(id => {
+      map[id] = '康軒';
+    });
+    return map;
+  }
 
-  const ERROR_REASONS = ['計算粗心', '觀念不清', '公式遺忘', '題意誤解'];
+  function makeDefaultProfile() {
+    return {
+      semester: '八上',
+      schoolType: '公立國中',
+      subject: 'math',
+      version: '康軒',
+      versionsBySubject: makeDefaultVersions()
+    };
+  }
 
   const state = {
     accounts: [],
     activeStudentId: null,
-    profile: { ...DEFAULT_PROFILE },
+    profile: makeDefaultProfile(),
     examScope: '第一次段考',
     mastery: {},
     savedExams: [],
@@ -34,7 +44,7 @@
     activeInputId: null,
     timerInterval: null,
     elapsedSeconds: 0,
-    printLayout: 'double', // 'double'（A4雙欄段考版）| 'single'（單欄留白版）
+    printLayout: 'double',
     photoGraderExamId: null,
     photoGradingMarks: {},
     photoErrorReasons: {},
@@ -42,6 +52,8 @@
     photoRotation: 0,
     retryContext: null,
     mistakeFilter: 'pending',
+    mistakeSubjectFilter: 'all',
+    historySubjectFilter: 'math',
     confirmCallback: null
   };
 
@@ -59,11 +71,10 @@
       .replace(/'/g, '&#39;');
   }
 
-  /**
-   * 將題幹與詳解中的 **重點文字** 轉成 <strong> 粗體標籤（保留 KaTeX 語法）
-   */
   function formatRichText(text) {
-    return String(text ?? '').replace(/\*\*([^*]+)\*\*/g, '<strong class="font-bold text-slate-900">$1</strong>');
+    return String(text ?? '')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong class="font-bold text-slate-900">$1</strong>')
+      .replace(/\n/g, '<br>');
   }
 
   function formatRocYear(adYear) {
@@ -72,6 +83,24 @@
 
   function getActiveStudent() {
     return state.accounts.find(a => a.studentId === state.activeStudentId) || null;
+  }
+
+  function getCurrentSubject() {
+    return state.profile.subject || 'math';
+  }
+
+  function getCurrentVersion(subjectId) {
+    const sub = subjectId || getCurrentSubject();
+    if (!state.profile.versionsBySubject) {
+      state.profile.versionsBySubject = makeDefaultVersions();
+    }
+    return state.profile.versionsBySubject[sub] || state.profile.version || '康軒';
+  }
+
+  function getSubjectBadgeHtml(subjectId, semester) {
+    const meta = NS.SUBJECTS[subjectId] || NS.SUBJECTS.math;
+    const label = NS.getSubjectDisplayName(subjectId, semester);
+    return `<span class="px-2 py-0.5 rounded-lg border text-[11px] font-semibold ${meta.badgeClass}">${escapeHtml(label)}</span>`;
   }
 
   function renderMathInElementSafe(rootEl) {
@@ -111,9 +140,6 @@
     }, 3200);
   }
 
-  /**
-   * 自訂二次確認彈窗（取代 alert/confirm，防誤觸重置／交卷／刪除）
-   */
   function openConfirmDialog({ title, message, confirmText = '確認', confirmStyle = 'indigo', onConfirm }) {
     document.getElementById('confirm-modal-title').textContent = title;
     document.getElementById('confirm-modal-message').textContent = message;
@@ -141,16 +167,27 @@
 
   /**
    * ============================================================================
-   * 2. 多學生個人登入、登出、切換與 JSON 備份匯出入
+   * 2. 多學生個人登入、登出、切換與 JSON 備份匯出入（相容舊版數學紀錄）
    * ============================================================================
    */
+  function normalizeProfile(rawProfile) {
+    const base = makeDefaultProfile();
+    const merged = { ...base, ...(rawProfile || {}) };
+    merged.versionsBySubject = { ...makeDefaultVersions(), ...(rawProfile?.versionsBySubject || {}) };
+    if (rawProfile?.version && !rawProfile?.versionsBySubject?.math) {
+      merged.versionsBySubject.math = rawProfile.version;
+    }
+    if (!NS.SUBJECTS[merged.subject]) {
+      merged.subject = 'math';
+    }
+    merged.version = merged.versionsBySubject[merged.subject] || '康軒';
+    return merged;
+  }
+
   function loadStateFromStorage() {
     try {
       let raw = localStorage.getItem(ACCOUNTS_KEY);
-      if (!raw) {
-        // 相容自動遷移舊版 v3 學生記憶檔
-        raw = localStorage.getItem(LEGACY_ACCOUNTS_KEY);
-      }
+      if (!raw) raw = localStorage.getItem(LEGACY_ACCOUNTS_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) state.accounts = parsed;
@@ -171,7 +208,10 @@
     try {
       const active = getActiveStudent();
       if (active) {
-        active.profile = { ...state.profile };
+        active.profile = {
+          ...state.profile,
+          versionsBySubject: { ...(state.profile.versionsBySubject || makeDefaultVersions()) }
+        };
         active.mastery = { ...state.mastery };
         active.savedExams = [...state.savedExams];
         active.mistakes = [...state.mistakes];
@@ -190,12 +230,13 @@
       saveStateToStorage();
     }
     state.activeStudentId = studentId;
-    state.profile = { ...DEFAULT_PROFILE, ...(target.profile || {}) };
+    state.profile = normalizeProfile(target.profile);
     state.mastery = { ...(target.mastery || {}) };
     state.savedExams = [...(target.savedExams || [])];
     state.mistakes = [...(target.mistakes || [])];
     state.currentExam = null;
     state.photoGraderExamId = null;
+    state.historySubjectFilter = NS.isSubjectReady(state.profile.subject) ? state.profile.subject : 'math';
 
     localStorage.setItem(ACTIVE_STUDENT_KEY, studentId);
     updateHeaderStudentDisplay();
@@ -210,7 +251,7 @@
     saveStateToStorage();
     const prevName = getActiveStudent().name;
     state.activeStudentId = null;
-    state.profile = { ...DEFAULT_PROFILE };
+    state.profile = makeDefaultProfile();
     state.mastery = {};
     state.savedExams = [];
     state.mistakes = [];
@@ -231,7 +272,7 @@
 
     openConfirmDialog({
       title: '刪除考生帳號',
-      message: `確定要永久刪除「${target.name}」的個人設定、歷史試卷與錯題紀錄嗎？此動作無法復原。`,
+      message: `確定要永久刪除「${target.name}」的個人設定、全科歷史試卷與錯題紀錄嗎？此動作無法復原。`,
       confirmText: '確認刪除',
       confirmStyle: 'rose',
       onConfirm: () => {
@@ -290,7 +331,7 @@
             }">
               <div class="min-w-0">
                 <div class="font-bold text-sm text-slate-900 truncate">${escapeHtml(acc.name)}</div>
-                <div class="text-xs text-slate-500 mt-0.5">${formatRocYear(acc.birthYear)} ${acc.birthMonth} 月生 · ${escapeHtml(acc.profile?.semester || '八上')} ${escapeHtml(acc.profile?.version || '康軒')}版（${escapeHtml(acc.profile?.schoolType || '公立國中')}）</div>
+                <div class="text-xs text-slate-500 mt-0.5">${formatRocYear(acc.birthYear)} ${acc.birthMonth} 月生 · ${escapeHtml(acc.profile?.semester || '八上')}（${escapeHtml(acc.profile?.schoolType || '公立國中')}）</div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="text-xs font-semibold ${isCurrent ? 'text-indigo-600' : 'text-slate-400'}">${isCurrent ? '使用中' : '切換'}</span>
@@ -373,7 +414,7 @@
       name,
       birthYear,
       birthMonth,
-      profile: { ...DEFAULT_PROFILE },
+      profile: makeDefaultProfile(),
       mastery: {},
       savedExams: [],
       mistakes: []
@@ -386,9 +427,6 @@
     showToast(`歡迎 ${name}，已建立個人學習記憶檔`, 'success');
   }
 
-  /**
-   * 匯出本機學習備份檔（JSON）
-   */
   function exportBackupJson() {
     saveStateToStorage();
     if (state.accounts.length === 0) {
@@ -396,8 +434,8 @@
       return;
     }
     const payload = {
-      format: 'math8-practice-backup',
-      version: 4,
+      format: 'junior-high-all-subjects-backup',
+      version: 5,
       exportedAt: new Date().toISOString(),
       activeStudentId: state.activeStudentId,
       accounts: state.accounts
@@ -407,17 +445,14 @@
     const a = document.createElement('a');
     const dateStr = new Date().toISOString().slice(0, 10);
     a.href = url;
-    a.download = `junior_math_backup_${dateStr}.json`;
+    a.download = `junior_all_subjects_backup_${dateStr}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast('已匯出 JSON 學習備份檔，可在其他裝置匯入還原', 'success');
+    showToast('已匯出 JSON 全科學習備份檔，可在其他裝置匯入還原', 'success');
   }
 
-  /**
-   * 匯入 JSON 學習備份檔（合併或更新帳號）
-   */
   function handleImportBackupJson(event) {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -444,7 +479,7 @@
           }
         });
         const nextId =
-          (parsed.activeStudentId && state.accounts.some(a => a.studentId === parsed.activeStudentId))
+          parsed.activeStudentId && state.accounts.some(a => a.studentId === parsed.activeStudentId)
             ? parsed.activeStudentId
             : state.accounts[0]?.studentId;
         if (nextId) switchActiveStudent(nextId, false);
@@ -463,7 +498,7 @@
 
   /**
    * ============================================================================
-   * 3. 畫面導覽與首頁兩層極簡設定
+   * 3. 畫面導覽與首頁全科兩層極簡設定
    * ============================================================================
    */
   function switchView(viewName) {
@@ -478,17 +513,17 @@
     document.getElementById(`view-${viewName}`).classList.remove('hidden');
 
     document.querySelectorAll('.nav-btn').forEach(btn => {
-      btn.className = 'nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5 shrink-0';
+      btn.className = 'nav-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5 shrink-0';
     });
     const activeTabId = (viewName === 'exam' || viewName === 'result') ? 'nav-dashboard' : `nav-${viewName}`;
     const activeBtn = document.getElementById(activeTabId);
     if (activeBtn) {
-      activeBtn.className = 'nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-slate-900 shadow-sm flex items-center gap-1.5 shrink-0';
+      activeBtn.className = 'nav-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-slate-900 shadow-sm flex items-center gap-1.5 shrink-0';
     }
 
     if (viewName === 'dashboard') renderDashboard();
     if (viewName === 'photo-grade') renderPhotoGraderView();
-    if (viewName === 'mistakes') renderMistakesView(state.mistakeFilter);
+    if (viewName === 'mistakes') renderMistakesView(state.mistakeFilter, state.mistakeSubjectFilter);
     if (viewName === 'history') renderHistoryView();
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -496,7 +531,20 @@
   }
 
   function updateProfileField(field, value) {
-    state.profile[field] = value;
+    if (field === 'version') {
+      const sub = getCurrentSubject();
+      if (!state.profile.versionsBySubject) state.profile.versionsBySubject = makeDefaultVersions();
+      state.profile.versionsBySubject[sub] = value;
+      state.profile.version = value;
+    } else if (field === 'subject') {
+      state.profile.subject = value;
+      state.profile.version = getCurrentVersion(value);
+      if (NS.isSubjectReady(value)) {
+        state.historySubjectFilter = value;
+      }
+    } else {
+      state.profile[field] = value;
+    }
     saveStateToStorage();
     renderDashboard();
   }
@@ -507,9 +555,38 @@
   }
 
   function renderDashboard() {
-    const { semester, schoolType, version } = state.profile;
+    const { semester, schoolType } = state.profile;
+    const subject = getCurrentSubject();
+    const version = getCurrentVersion(subject);
     const scope = state.examScope;
+    const isReady = NS.isSubjectReady(subject);
+    const subjectDisplay = NS.getSubjectDisplayName(subject, semester);
 
+    // 渲染 7 大主科目按鈕列（直接把史、地、公放在主科目列；未建置科目帶「建置中」微標示）
+    const subjectGrid = document.getElementById('subject-selector-grid');
+    if (subjectGrid) {
+      subjectGrid.innerHTML = NS.SUBJECT_ORDER.map(subId => {
+        const meta = NS.SUBJECTS[subId];
+        const ready = NS.isSubjectReady(subId);
+        const active = subId === subject;
+        const statusDot = ready
+          ? ''
+          : '<span class="block text-[10px] font-medium text-slate-400 mt-0.5">建置中</span>';
+        const btnCls = active
+          ? 'border-indigo-600 bg-indigo-50 text-indigo-700 shadow-sm'
+          : ready
+            ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            : 'border-dashed border-slate-200 bg-slate-50/70 text-slate-500 hover:bg-slate-100';
+        return `
+          <button type="button" onclick="updateProfileField('subject', '${subId}')" class="py-2.5 px-2 rounded-xl border text-sm font-semibold transition-all text-center ${btnCls}">
+            <span>${escapeHtml(meta.name)}</span>
+            ${statusDot}
+          </button>
+        `;
+      }).join('');
+    }
+
+    // Highlight 第一層與本科版本按鈕
     document.querySelectorAll('.profile-opt-btn').forEach(btn => {
       const isMatch =
         btn.dataset.profileSemester === semester ||
@@ -522,6 +599,13 @@
       }`;
     });
 
+    // 版本標籤註明本科獨立記憶
+    const verLabel = document.getElementById('dashboard-version-label');
+    if (verLabel) {
+      verLabel.textContent = `${NS.SUBJECTS[subject]?.name || ''}課程版本（本科獨立記憶）`;
+    }
+
+    // Highlight 段考範圍按鈕
     document.querySelectorAll('.exam-scope-btn').forEach(btn => {
       const isMatch = btn.dataset.examScope === scope;
       btn.className = `exam-scope-btn py-3 px-3 rounded-xl border text-sm font-semibold transition-all text-center ${
@@ -531,20 +615,54 @@
       }`;
     });
 
-    const info = NS.CURRICULUM_MAP[semester][version][scope];
-    document.getElementById('curriculum-one-line').textContent = `範圍單元：${info.units}`;
-
-    const weakConcepts = info.concepts.filter(c => typeof state.mastery[c] === 'number' && state.mastery[c] < 60);
+    // 單元與滾動適性狀態提示
+    const oneLineEl = document.getElementById('curriculum-one-line');
     const statusEl = document.getElementById('rolling-status-line');
-    const modePrefix =
-      schoolType === '私立國中'
-        ? '私中 A/B 卷＋深水區模式（已排除 C 卷基礎題）'
-        : '公立適性配題模式';
+    const onlineBtn = document.getElementById('btn-generate-online');
+    const printBtn = document.getElementById('btn-generate-print');
 
-    if (weakConcepts.length > 0) {
-      statusEl.innerHTML = `<i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0"></i><span>${modePrefix} · 已自動拉高弱項「${escapeHtml(weakConcepts.join('、'))}」出題比重</span>`;
+    if (!isReady) {
+      oneLineEl.textContent = `${semester}・${subjectDisplay}（${version}版）：此科目題庫正在建置中，即將上線`;
+      statusEl.innerHTML = `<i data-lucide="construction" class="w-3.5 h-3.5 shrink-0 text-amber-600"></i><span class="text-amber-700">目前可先切換至已上線科目（如數學等）進行 30 題模擬段考與列印</span>`;
+      if (onlineBtn) {
+        onlineBtn.disabled = true;
+        onlineBtn.className = 'flex-1 py-3.5 px-6 rounded-2xl bg-slate-200 text-slate-500 font-bold text-base flex items-center justify-center gap-2 cursor-not-allowed';
+        onlineBtn.innerHTML = `<i data-lucide="clock" class="w-4 h-4"></i><span>${escapeHtml(NS.SUBJECTS[subject].name)}題庫建置中</span>`;
+      }
+      if (printBtn) {
+        printBtn.disabled = true;
+        printBtn.className = 'py-3.5 px-5 rounded-2xl bg-slate-100 text-slate-400 border border-slate-200 font-semibold text-sm flex items-center justify-center gap-2 cursor-not-allowed';
+      }
     } else {
-      statusEl.innerHTML = `<i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0"></i><span>${modePrefix} · 依累次熟練度自動平衡多切角題型與難度</span>`;
+      const info = NS.getCurriculumScope(subject, semester, version, scope);
+      oneLineEl.textContent = info
+        ? `${semester} ${subjectDisplay}｜範圍單元：${info.units}`
+        : `${semester} ${subjectDisplay}`;
+
+      const weakConcepts = (info?.concepts || []).filter(c => {
+        const s = NS.readMasteryScore(state.mastery, subject, c);
+        return typeof s === 'number' && s < 60;
+      });
+      const modePrefix =
+        schoolType === '私立國中'
+          ? '私中 A/B 卷＋深水區模式（已排除 C 卷基礎題）'
+          : '公立適性配題模式';
+
+      if (weakConcepts.length > 0) {
+        statusEl.innerHTML = `<i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0"></i><span>${modePrefix} · 已自動拉高弱項「${escapeHtml(weakConcepts.join('、'))}」出題比重</span>`;
+      } else {
+        statusEl.innerHTML = `<i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0"></i><span>${modePrefix} · 依累次熟練度自動平衡多切角題型與難度</span>`;
+      }
+
+      if (onlineBtn) {
+        onlineBtn.disabled = false;
+        onlineBtn.className = 'flex-1 py-3.5 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-base shadow-sm flex items-center justify-center gap-2 transition-all';
+        onlineBtn.innerHTML = `<i data-lucide="play" class="w-4 h-4 fill-current"></i><span>產生 30 題${escapeHtml(NS.SUBJECTS[subject].name)}段考卷</span>`;
+      }
+      if (printBtn) {
+        printBtn.disabled = false;
+        printBtn.className = 'py-3.5 px-5 rounded-2xl bg-white hover:bg-slate-50 active:scale-[0.99] text-slate-700 border border-slate-300 font-semibold text-sm flex items-center justify-center gap-2 transition-all';
+      }
     }
 
     const pendingMistakes = state.mistakes.filter(m => !m.corrected).length;
@@ -557,7 +675,7 @@
 
   /**
    * ============================================================================
-   * 4. 產生 30 題模擬段考卷 & 渲染（線上作答 / A4 雙欄或單欄列印）
+   * 4. 產生 30 題全科段考卷 & 渲染（含閱讀題組卡片與科目專屬工具列）
    * ============================================================================
    */
   function generateNewExam(targetMode = 'online') {
@@ -567,10 +685,18 @@
       return;
     }
 
-    const { semester, schoolType, version } = state.profile;
+    const subject = getCurrentSubject();
+    if (!NS.isSubjectReady(subject)) {
+      showToast(`${NS.SUBJECTS[subject]?.name || '該科'}題庫目前建置中，請先選擇已上線科目`, 'warning');
+      return;
+    }
+
+    const { semester, schoolType } = state.profile;
+    const version = getCurrentVersion(subject);
     const scope = state.examScope;
 
     const { questions, meta } = NS.generateExamQuestions({
+      subject,
       semester,
       schoolType,
       version,
@@ -579,7 +705,7 @@
     });
 
     const student = getActiveStudent();
-    const prefix = NS.SEMESTER_META?.[semester]?.codePrefix || 'M8-U';
+    const prefix = NS.getExamCodePrefix(subject, semester);
     const examCode = `${prefix}-${String(Math.floor(1000 + Math.random() * 9000))}`;
     const examObj = {
       examId: examCode,
@@ -587,6 +713,7 @@
       studentName: student.name,
       studentBirthYear: student.birthYear,
       studentBirthMonth: student.birthMonth,
+      subject,
       semester,
       schoolType,
       version,
@@ -618,6 +745,9 @@
     state.userAnswers = { ...(examObj.userAnswers || {}) };
     state.activeInputId = null;
 
+    const subject = examObj.subject || 'math';
+    const subMeta = NS.SUBJECTS[subject] || NS.SUBJECTS.math;
+    const subDisplay = NS.getSubjectDisplayName(subject, examObj.semester);
     const isReadonly = !!examObj.graded;
     const student = getActiveStudent();
     const sName = examObj.studentName || (student ? student.name : '____________');
@@ -629,9 +759,9 @@
     const tierNote = examObj.schoolType === '私立國中' ? '私中 A/B 卷＋深水區' : '公立段考適性卷';
 
     document.getElementById('exam-paper-id-badge').textContent = examObj.examId;
-    document.getElementById('exam-paper-meta').textContent = `${examObj.semester}｜${examObj.version}版｜${examObj.scope}（${examObj.schoolType}）`;
-    document.getElementById('print-sheet-title').textContent = `國中${examObj.semester}數學科模擬段考評量卷`;
-    document.getElementById('print-sheet-subtitle').textContent = `版本：${examObj.version}版（${tierNote}）｜範圍：${examObj.scope}｜共 ${examObj.questions.length} 題（選擇 ${choiceCount} 題、填充計算 ${fillCount} 題 · 限時 45 分鐘）`;
+    document.getElementById('exam-paper-meta').textContent = `${examObj.semester}｜${subDisplay}｜${examObj.version}版｜${examObj.scope}（${examObj.schoolType}）`;
+    document.getElementById('print-sheet-title').textContent = `國中${examObj.semester}${subDisplay}科模擬段考評量卷`;
+    document.getElementById('print-sheet-subtitle').textContent = `版本：${examObj.version}版（${tierNote}）｜範圍：${examObj.scope}｜共 ${examObj.questions.length} 題（選擇 ${choiceCount} 題、填充 ${fillCount} 題 · 限時 45 分鐘）`;
     document.getElementById('print-sheet-code').textContent = `試卷編號：${examObj.examId}`;
     document.getElementById('print-sheet-date').textContent = `出卷日期：${examObj.createdAt}`;
     document.getElementById('print-appendix-code').textContent = `試卷編號：${examObj.examId}`;
@@ -641,7 +771,6 @@
       ? `出生年月：西元 ${sBirthYear} 年（民國 ${sBirthYear - 1911} 年）${sBirthMonth} 月`
       : '出生年月：____ 年 __ 月';
 
-    // 已批改試卷唯讀保護：隱藏交卷與計時器，改顯示「檢視批改報告」
     const submitBtn = document.getElementById('btn-submit-online');
     const viewReportBtn = document.getElementById('btn-view-graded-report');
     const timerBox = document.getElementById('exam-timer-box');
@@ -658,11 +787,11 @@
       document.getElementById('exam-readonly-score').textContent = `${examObj.score} 分`;
     }
 
-    // 渲染題目（依台灣段考結構分「壹、選擇題」與「貳、填充與計算題」）
     const container = document.getElementById('exam-questions-container');
     let html = '';
     let renderedChoiceHeader = false;
     let renderedFillHeader = false;
+    const renderedGroupIds = new Set();
 
     examObj.questions.forEach((q, idx) => {
       const num = idx + 1;
@@ -670,7 +799,7 @@
         renderedChoiceHeader = true;
         html += `
           <div class="print-section-header col-span-full pt-1 pb-2 border-b border-slate-300 flex items-center justify-between">
-            <h3 class="text-sm sm:text-base font-bold text-slate-900">壹、選擇題（共 ${choiceCount} 題）</h3>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">${escapeHtml(subMeta.choiceSectionTitle)}（共 ${choiceCount} 題）</h3>
             <span class="text-xs text-slate-500">請選出最適當的答案</span>
           </div>
         `;
@@ -678,8 +807,30 @@
         renderedFillHeader = true;
         html += `
           <div class="print-section-header col-span-full pt-3 pb-2 border-b border-slate-300 flex items-center justify-between">
-            <h3 class="text-sm sm:text-base font-bold text-slate-900">貳、填充與計算題（共 ${fillCount} 題）</h3>
-            <span class="text-xs text-slate-500">請化為最簡分數、最簡根式或完整因式</span>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">${escapeHtml(subMeta.fillSectionTitle)}（共 ${fillCount} 題）</h3>
+            <span class="text-xs text-slate-500">${subMeta.hasMathToolbar ? '請化為最簡分數、最簡根式或標準格式' : '請依題意填寫正確答案'}</span>
+          </div>
+        `;
+      }
+
+      // 共讀閱讀／題組文章卡片（同 groupId 只於第一小題前顯示，A4 雙欄列印時橫跨全欄不切斷）
+      if (q.groupId && q.passage && !renderedGroupIds.has(q.groupId)) {
+        renderedGroupIds.add(q.groupId);
+        const groupNums = examObj.questions
+          .map((item, i) => (item.groupId === q.groupId ? i + 1 : null))
+          .filter(Boolean);
+        const rangeLabel = groupNums.length > 1
+          ? `第 ${groupNums[0]}～${groupNums[groupNums.length - 1]} 題題組`
+          : `第 ${num} 題閱讀引文`;
+        const visualBlock = q.passageVisual ? `<div class="pt-1 overflow-x-auto">${q.passageVisual}</div>` : '';
+        html += `
+          <div class="print-passage-card col-span-full p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-2">
+              <span class="text-xs font-bold text-indigo-700">${escapeHtml(q.passageTitle || '閱讀題組')}</span>
+              <span class="text-[11px] font-semibold text-slate-500">${rangeLabel}</span>
+            </div>
+            <div class="text-sm text-slate-800 leading-relaxed whitespace-pre-line">${formatRichText(q.passage)}</div>
+            ${visualBlock}
           </div>
         `;
       }
@@ -703,7 +854,7 @@
                       onchange="recordAnswer('${escapeHtml(q.id)}', this.value)"
                       class="no-print text-indigo-600 focus:ring-indigo-500" />
                     <span class="font-bold text-xs text-slate-500">(${labels[oIdx]})</span>
-                    <span class="text-sm text-slate-800">${opt}</span>
+                    <span class="text-sm text-slate-800">${formatRichText(opt)}</span>
                   </label>
                 `;
               })
@@ -711,15 +862,18 @@
           </div>
         `;
       } else {
-        const previewHtml = savedVal ? `<span class="text-[11px] text-slate-400 mr-1.5">預覽：</span><span>$${NS.inputToPreviewTex(savedVal)}$</span>` : '';
+        const showPreview = subMeta.hasMathToolbar && savedVal;
+        const previewHtml = showPreview
+          ? `<span class="text-[11px] text-slate-400 mr-1.5">公式預覽：</span><span>$${NS.inputToPreviewTex(savedVal)}$</span>`
+          : '';
         inputBlock = `
           <div class="mt-2.5 no-print space-y-1.5">
             <input type="text" id="input_${escapeHtml(q.id)}" value="${escapeHtml(savedVal)}" ${disabledAttr}
               onfocus="setActiveFillInput('${escapeHtml(q.id)}')"
               oninput="recordAnswer('${escapeHtml(q.id)}', this.value)"
-              placeholder="請輸入答案（如 3√2、-5/4、2, -3）..."
+              placeholder="${escapeHtml(subMeta.fillPlaceholder || '請輸入答案...')}"
               class="w-full sm:w-80 px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100 disabled:text-slate-500" />
-            <div id="preview_${escapeHtml(q.id)}" class="text-xs text-indigo-700 min-h-[18px] ${savedVal ? '' : 'hidden'}">${previewHtml}</div>
+            <div id="preview_${escapeHtml(q.id)}" class="text-xs text-indigo-700 min-h-[18px] ${showPreview ? '' : 'hidden'}">${previewHtml}</div>
           </div>
           <div class="print-work-space hidden mt-2.5 text-xs text-slate-500">答：______________________</div>
         `;
@@ -745,12 +899,11 @@
 
     container.innerHTML = html;
 
-    // 準備列印附頁解答
     document.getElementById('print-appendix-list').innerHTML = examObj.questions
       .map(
         (q, idx) => `
         <div class="border-b border-slate-200 pb-1.5 break-inside-avoid">
-          <div class="font-bold text-xs">第 ${idx + 1} 題（${escapeHtml(q.conceptTag)}）｜標準答案：${q.answer}</div>
+          <div class="font-bold text-xs">第 ${idx + 1} 題（${escapeHtml(q.conceptTag)}）｜標準答案：${formatRichText(q.answer)}</div>
           <div class="text-[11px] text-slate-700 mt-0.5 leading-snug">詳解：${formatRichText(q.explanation)}</div>
         </div>
       `
@@ -777,7 +930,8 @@
   function updateMathInputPreview(qId, rawVal) {
     const previewEl = document.getElementById(`preview_${qId}`);
     if (!previewEl) return;
-    if (!rawVal || !String(rawVal).trim()) {
+    const sub = state.currentExam?.subject || 'math';
+    if (!NS.SUBJECTS[sub]?.hasMathToolbar || !rawVal || !String(rawVal).trim()) {
       previewEl.classList.add('hidden');
       previewEl.innerHTML = '';
       return;
@@ -812,7 +966,9 @@
   function setActiveFillInput(qId) {
     if (state.currentExam?.graded) return;
     state.activeInputId = `input_${qId}`;
-    document.getElementById('math-symbol-toolbar').classList.remove('hidden');
+    const sub = state.currentExam?.subject || 'math';
+    const toolbar = document.getElementById('math-symbol-toolbar');
+    toolbar.classList.toggle('hidden', !NS.SUBJECTS[sub]?.hasMathToolbar);
   }
 
   function insertMathSymbol(symbol) {
@@ -871,7 +1027,7 @@
 
   /**
    * ============================================================================
-   * 5. 交卷防誤觸、自動批改、考點熟練度更新與錯題同步
+   * 5. 交卷防誤觸、自動批改、分科熟練度更新與錯題同步
    * ============================================================================
    */
   function submitOnlineExam() {
@@ -913,6 +1069,7 @@
   }
 
   function finalizeExamGrading(exam, results, gradedVia = 'online', allowRegrade = false) {
+    const subject = exam.subject || 'math';
     const total = results.length;
     const correctCount = results.filter(r => r.isCorrect).length;
     const score = Math.round((correctCount / total) * 100);
@@ -936,33 +1093,35 @@
       if (isCorrect) conceptStats[tag].right += 1;
     });
 
-    // 防止同一份試卷重複批改灌水／拉偏熟練度（僅首次批改更新，或覆蓋重改時輕量校正）
     if (!alreadyGraded || allowRegrade) {
       const blendNew = alreadyGraded ? 0.25 : 0.45;
       Object.entries(conceptStats).forEach(([tag, stat]) => {
-        const prev = typeof state.mastery[tag] === 'number' ? state.mastery[tag] : 65;
+        const mKey = NS.makeMasteryKey(subject, tag);
+        const prevRaw = NS.readMasteryScore(state.mastery, subject, tag);
+        const prev = typeof prevRaw === 'number' ? prevRaw : 65;
         const sessionPct = (stat.right / stat.total) * 100;
         const updated = Math.round(prev * (1 - blendNew) + sessionPct * blendNew);
-        state.mastery[tag] = Math.max(15, Math.min(100, updated));
+        state.mastery[mKey] = Math.max(15, Math.min(100, updated));
       });
     }
 
-    // 錯題寫入錯題訂正本（依題幹去重）
     results.forEach(({ question, userAns, isCorrect, errorReason }) => {
       if (!isCorrect) {
+        const qWithSub = { ...question, subject };
         const exists = state.mistakes.find(
-          m => m.question.question === question.question && !m.corrected
+          m => m.question.question === qWithSub.question && (m.subject || m.question.subject || 'math') === subject && !m.corrected
         );
         if (!exists) {
           state.mistakes.unshift({
             mistakeId: `MST-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
             examId: exam.examId,
+            subject,
             createdAt: new Date().toLocaleDateString('zh-TW'),
             userAns: userAns || '（未作答）',
             errorReason: errorReason || '',
             corrected: false,
             correctedMode: null,
-            question
+            question: qWithSub
           });
         } else if (errorReason && !exists.errorReason) {
           exists.errorReason = errorReason;
@@ -1006,9 +1165,12 @@
   }
 
   function renderGradingResult(exam, results, score, correctCount, conceptStats) {
+    const subject = exam.subject || 'math';
+    const subDisplay = NS.getSubjectDisplayName(subject, exam.semester);
+
     document.getElementById('result-total-score').textContent = score;
     document.getElementById('result-exam-id').textContent = exam.examId;
-    document.getElementById('result-exam-meta').textContent = `${exam.semester}｜${exam.version}版｜${exam.scope}（${exam.schoolType}）`;
+    document.getElementById('result-exam-meta').textContent = `${exam.semester}｜${subDisplay}｜${exam.version}版｜${exam.scope}（${exam.schoolType}）`;
 
     const mins = Math.floor(state.elapsedSeconds / 60);
     const secs = state.elapsedSeconds % 60;
@@ -1049,7 +1211,7 @@
 
             <div class="flex flex-wrap items-center gap-2 text-xs">
               <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">你的作答：<strong>${escapeHtml(r.userAns || '未作答')}</strong></span>
-              <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 font-semibold">正確答案：${q.answer}</span>
+              <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 font-semibold">正確答案：${formatRichText(q.answer)}</span>
               ${reasonTag}
             </div>
 
@@ -1067,7 +1229,7 @@
 
   /**
    * ============================================================================
-   * 6. 拍照上傳批改台（防重複批改＋錯誤歸因快標＋標準答案詳解）
+   * 6. 拍照上傳批改台（依試卷科目切換錯因標籤）
    * ============================================================================
    */
   function renderPhotoGraderView() {
@@ -1086,8 +1248,9 @@
 
     selector.innerHTML = state.savedExams
       .map(ex => {
+        const subName = NS.getSubjectDisplayName(ex.subject || 'math', ex.semester);
         const tag = ex.graded ? ` [已批改 ${ex.score}分]` : ' [待批改]';
-        return `<option value="${ex.examId}">${ex.examId}｜${ex.semester} ${ex.version}版 ${ex.scope}${tag}</option>`;
+        return `<option value="${ex.examId}">${ex.examId}｜${ex.semester} ${subName} ${ex.version}版 ${ex.scope}${tag}</option>`;
       })
       .join('');
 
@@ -1136,6 +1299,9 @@
   }
 
   function renderPhotoGradingChecklist(exam) {
+    const sub = exam.subject || 'math';
+    const reasons = NS.SUBJECTS[sub]?.errorReasons || NS.SUBJECTS.math.errorReasons;
+
     document.getElementById('photo-grading-questions-list').innerHTML = exam.questions
       .map((q, idx) => {
         const isCorrect = !!state.photoGradingMarks[q.id];
@@ -1144,7 +1310,7 @@
           ? `
             <div class="flex flex-wrap items-center gap-1.5 pt-1">
               <span class="text-[11px] text-rose-700 font-semibold">錯因（選填）：</span>
-              ${ERROR_REASONS.map(r => {
+              ${reasons.map(r => {
                 const active = reason === r;
                 return `<button type="button" onclick="setPhotoErrorReason('${escapeHtml(q.id)}', '${r}')" class="px-2 py-0.5 rounded-lg text-[11px] font-medium border transition-colors ${
                   active ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-slate-600 border-slate-200 hover:border-amber-400'
@@ -1161,7 +1327,7 @@
                 <div class="text-xs font-bold text-slate-800">第 ${idx + 1} 題 <span class="font-normal text-slate-400">· ${escapeHtml(q.conceptTag)}</span></div>
                 <div class="text-xs text-slate-700 leading-relaxed">${formatRichText(q.question)}</div>
                 <div class="inline-block px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 text-xs font-bold">
-                  正確答案：${q.answer}
+                  正確答案：${formatRichText(q.answer)}
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
@@ -1288,11 +1454,13 @@
 
   /**
    * ============================================================================
-   * 7. 錯題訂正閉環（支援「重作原題」與「同考點變形練習」）
+   * 7. 錯題訂正閉環（支援 7 科篩選 + 原題重作 + 同考點變形練習）
    * ============================================================================
    */
-  function renderMistakesView(filterMode = 'pending') {
+  function renderMistakesView(filterMode = state.mistakeFilter, subjectFilter = state.mistakeSubjectFilter) {
     state.mistakeFilter = filterMode;
+    state.mistakeSubjectFilter = subjectFilter;
+
     document.getElementById('filter-mistake-pending').className =
       filterMode === 'pending'
         ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm'
@@ -1302,26 +1470,60 @@
         ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm'
         : 'px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600';
 
-    const list = filterMode === 'pending' ? state.mistakes.filter(m => !m.corrected) : state.mistakes;
-    const container = document.getElementById('mistakes-list-container');
+    // 渲染科目篩選膠囊
+    const subFilterBar = document.getElementById('mistake-subject-filters');
+    if (subFilterBar) {
+      const pills = [{ id: 'all', name: '全部科目' }, ...NS.SUBJECT_ORDER.map(id => NS.SUBJECTS[id])];
+      subFilterBar.innerHTML = pills
+        .map(item => {
+          const active = item.id === subjectFilter;
+          const cnt = state.mistakes.filter(m => {
+            const sub = m.subject || m.question?.subject || 'math';
+            const matchSub = item.id === 'all' || sub === item.id;
+            const matchStatus = filterMode === 'all' || !m.corrected;
+            return matchSub && matchStatus;
+          }).length;
+          return `
+            <button type="button" onclick="renderMistakesView('${filterMode}', '${item.id}')" class="px-3 py-1 rounded-xl border text-xs font-semibold transition-all ${
+              active
+                ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
+                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+            }">${escapeHtml(item.name)}${cnt > 0 ? ` (${cnt})` : ''}</button>
+          `;
+        })
+        .join('');
+    }
 
+    const list = state.mistakes.filter(m => {
+      const sub = m.subject || m.question?.subject || 'math';
+      const matchStatus = filterMode === 'all' || !m.corrected;
+      const matchSub = subjectFilter === 'all' || sub === subjectFilter;
+      return matchStatus && matchSub;
+    });
+
+    const container = document.getElementById('mistakes-list-container');
     if (list.length === 0) {
-      container.innerHTML = `<div class="text-center py-12 text-sm text-slate-400">目前沒有${filterMode === 'pending' ? '待訂正的' : ''}錯題紀錄</div>`;
+      container.innerHTML = `<div class="text-center py-12 text-sm text-slate-400">目前沒有符合篩選條件的${filterMode === 'pending' ? '待訂正' : ''}錯題紀錄</div>`;
       return;
     }
 
     container.innerHTML = list
       .map(m => {
         const q = m.question;
+        const sub = m.subject || q.subject || 'math';
         const tierInfo = NS.TIER_META[q.tier] || NS.TIER_META.B;
         const reasonBadge = m.errorReason
           ? `<span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 text-[11px] font-semibold">錯因：${escapeHtml(m.errorReason)}</span>`
           : '';
         const svgBlock = q.svg ? `<div class="my-2">${q.svg}</div>` : '';
+        const passageBlock = q.passage
+          ? `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed space-y-2"><div class="whitespace-pre-line">${formatRichText(q.passage)}</div>${q.passageVisual ? `<div class="overflow-x-auto">${q.passageVisual}</div>` : ''}</div>`
+          : '';
         return `
           <div class="p-5 rounded-2xl border ${m.corrected ? 'border-slate-200 bg-slate-50/50' : 'border-rose-200 bg-white'} space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-1.5">
+                ${getSubjectBadgeHtml(sub, q.semester)}
                 <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${tierInfo.badgeClass}">${tierInfo.shortLabel}</span>
                 <span class="text-xs font-semibold text-slate-600">${escapeHtml(q.semester)} · ${escapeHtml(q.conceptTag)}（來自 ${escapeHtml(m.examId)}）</span>
                 ${reasonBadge}
@@ -1331,12 +1533,13 @@
               }">${m.corrected ? (m.correctedMode === 'variant' ? '已訂正（變形題通過）' : '已訂正') : '待訂正'}</span>
             </div>
 
+            ${passageBlock}
             <div class="text-sm text-slate-900 leading-relaxed">${formatRichText(q.question)}</div>
             ${svgBlock}
 
             <div class="flex flex-wrap gap-2 text-xs">
               <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700">原錯誤作答：${escapeHtml(m.userAns)}</span>
-              <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 font-bold">正確答案：${q.answer}</span>
+              <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 font-bold">正確答案：${formatRichText(q.answer)}</span>
             </div>
 
             <details class="text-xs text-slate-600 bg-slate-50 px-3.5 py-2.5 rounded-xl">
@@ -1363,10 +1566,13 @@
   function openRetryModal(mistakeId, mode = 'original') {
     const m = state.mistakes.find(item => item.mistakeId === mistakeId);
     if (!m) return;
+    const sub = m.subject || m.question.subject || 'math';
+    const subMeta = NS.SUBJECTS[sub] || NS.SUBJECTS.math;
+    const baseQ = { ...m.question, subject: sub };
 
     const practiceQ = mode === 'variant'
-      ? NS.generateVariantQuestion(m.question, state.profile.schoolType)
-      : { ...m.question, options: m.question.options ? m.question.options.slice().sort(() => Math.random() - 0.5) : undefined };
+      ? NS.generateVariantQuestion(baseQ, state.profile.schoolType)
+      : { ...baseQ, options: baseQ.options ? baseQ.options.slice().sort(() => Math.random() - 0.5) : undefined };
 
     state.retryContext = { mistake: m, mode, practiceQuestion: practiceQ };
 
@@ -1375,8 +1581,11 @@
         ? `同考點變形練習 · ${m.question.conceptTag}`
         : `錯題原題訂正 · ${m.question.conceptTag}`;
 
+    const passageBlock = practiceQ.passage
+      ? `<div class="mb-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed space-y-2"><div class="whitespace-pre-line">${formatRichText(practiceQ.passage)}</div>${practiceQ.passageVisual ? `<div class="overflow-x-auto">${practiceQ.passageVisual}</div>` : ''}</div>`
+      : '';
     const svgBlock = practiceQ.svg ? `<div class="my-2.5">${practiceQ.svg}</div>` : '';
-    document.getElementById('retry-question-body').innerHTML = `${formatRichText(practiceQ.question)}${svgBlock}`;
+    document.getElementById('retry-question-body').innerHTML = `${passageBlock}${formatRichText(practiceQ.question)}${svgBlock}`;
     document.getElementById('retry-feedback-box').classList.add('hidden');
 
     const inputArea = document.getElementById('retry-input-area');
@@ -1388,7 +1597,7 @@
           <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer mb-2">
             <input type="radio" name="retry_opt" value="${escapeHtml(opt)}" class="text-indigo-600" />
             <span class="font-bold text-xs text-slate-500">(${labels[idx]})</span>
-            <span class="text-sm">${opt}</span>
+            <span class="text-sm">${formatRichText(opt)}</span>
           </label>
         `
         )
@@ -1396,7 +1605,7 @@
     } else {
       inputArea.innerHTML = `
         <div class="space-y-1.5">
-          <input type="text" id="retry-fill-input" oninput="updateRetryPreview(this.value)" placeholder="請重新計算並輸入答案..."
+          <input type="text" id="retry-fill-input" oninput="updateRetryPreview(this.value)" placeholder="${escapeHtml(subMeta.fillPlaceholder || '請重新作答...')}"
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           <div id="retry-math-preview" class="hidden text-xs text-indigo-700"></div>
         </div>
@@ -1410,7 +1619,8 @@
   function updateRetryPreview(rawVal) {
     const el = document.getElementById('retry-math-preview');
     if (!el) return;
-    if (!rawVal || !rawVal.trim()) {
+    const sub = state.retryContext?.practiceQuestion?.subject || 'math';
+    if (!NS.SUBJECTS[sub]?.hasMathToolbar || !rawVal || !rawVal.trim()) {
       el.classList.add('hidden');
       el.innerHTML = '';
       return;
@@ -1443,52 +1653,88 @@
     if (ok) {
       mistake.corrected = true;
       mistake.correctedMode = mode;
+      const sub = mistake.subject || mistake.question.subject || 'math';
       const tag = mistake.question.conceptTag;
+      const mKey = NS.makeMasteryKey(sub, tag);
+      const prevRaw = NS.readMasteryScore(state.mastery, sub, tag);
       const bonus = mode === 'variant' ? 12 : 8;
-      state.mastery[tag] = Math.min(100, (state.mastery[tag] ?? 55) + bonus);
+      state.mastery[mKey] = Math.min(100, (typeof prevRaw === 'number' ? prevRaw : 55) + bonus);
       saveStateToStorage();
       renderDashboard();
-      renderMistakesView(state.mistakeFilter);
+      renderMistakesView(state.mistakeFilter, state.mistakeSubjectFilter);
       fb.className = 'p-3.5 rounded-xl text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold leading-relaxed';
       fb.textContent = mode === 'variant'
         ? `變形題挑戰成功！已標記為「已訂正」並回補「${tag}」熟練度 +${bonus} 分。`
         : `訂正成功！已標記為「已訂正」並回補「${tag}」熟練度 +${bonus} 分。`;
     } else {
       fb.className = 'p-3.5 rounded-xl text-xs bg-rose-50 text-rose-800 border border-rose-200 leading-relaxed';
-      fb.innerHTML = `尚未答對，標準答案為 <strong>${practiceQuestion.answer}</strong>。<br>詳解：${practiceQuestion.explanation}`;
+      fb.innerHTML = `尚未答對，標準答案為 <strong>${formatRichText(practiceQuestion.answer)}</strong>。<br>詳解：${formatRichText(practiceQuestion.explanation)}`;
       renderMathInElementSafe(fb);
     }
   }
 
   /**
    * ============================================================================
-   * 8. 學習紀錄與熟練度曲線
+   * 8. 學習紀錄與分科熟練度曲線
    * ============================================================================
    */
+  function selectHistorySubject(subjectId) {
+    state.historySubjectFilter = subjectId;
+    renderHistoryView();
+  }
+
   function renderHistoryView() {
     const { semester } = state.profile;
-    const concepts = NS.getSemesterAllConcepts(semester);
-    document.getElementById('history-semester-label').textContent = semester;
+    const selectedSub = state.historySubjectFilter || 'math';
+    const subDisplay = NS.getSubjectDisplayName(selectedSub, semester);
 
-    document.getElementById('history-mastery-grid').innerHTML = concepts
-      .map(tag => {
-        const tested = typeof state.mastery[tag] === 'number';
-        const score = tested ? state.mastery[tag] : 65;
-        const barColor = !tested ? 'bg-slate-300' : score < 60 ? 'bg-rose-500' : score >= 85 ? 'bg-emerald-500' : 'bg-indigo-600';
-        const statusText = !tested ? '未施測' : score < 60 ? `${score} 分 · 弱項加強` : score >= 85 ? `${score} 分 · 精熟` : `${score} 分`;
+    document.getElementById('history-semester-label').textContent = `${semester} ${subDisplay}`;
+
+    // 科目頁籤列
+    const subTabsEl = document.getElementById('history-subject-tabs');
+    if (subTabsEl) {
+      subTabsEl.innerHTML = NS.SUBJECT_ORDER.map(subId => {
+        const meta = NS.SUBJECTS[subId];
+        const ready = NS.isSubjectReady(subId);
+        const active = subId === selectedSub;
         return `
-          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-2">
-            <div class="flex items-center justify-between gap-2 text-xs font-bold text-slate-800">
-              <span class="truncate">${escapeHtml(tag)}</span>
-              <span class="shrink-0 ${score < 60 && tested ? 'text-rose-600' : 'text-slate-600'}">${statusText}</span>
-            </div>
-            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-              <div class="${barColor} h-full rounded-full transition-all" style="width: ${score}%"></div>
-            </div>
-          </div>
+          <button type="button" onclick="selectHistorySubject('${subId}')" class="px-3 py-1 rounded-xl border text-xs font-semibold transition-all ${
+            active
+              ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
+              : ready
+                ? 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                : 'border-dashed border-slate-200 bg-slate-50 text-slate-400'
+          }">${escapeHtml(meta.name)}${ready ? '' : '（建置中）'}</button>
         `;
-      })
-      .join('');
+      }).join('');
+    }
+
+    const masteryGrid = document.getElementById('history-mastery-grid');
+    if (!NS.isSubjectReady(selectedSub)) {
+      masteryGrid.innerHTML = `<div class="col-span-full text-center py-8 text-sm text-slate-400">${escapeHtml(NS.SUBJECTS[selectedSub]?.name || '')}題庫建置中，上線後將自動追蹤各單元考點熟練度</div>`;
+    } else {
+      const concepts = NS.getSemesterAllConcepts(semester, selectedSub);
+      masteryGrid.innerHTML = concepts
+        .map(tag => {
+          const rawScore = NS.readMasteryScore(state.mastery, selectedSub, tag);
+          const tested = typeof rawScore === 'number';
+          const score = tested ? rawScore : 65;
+          const barColor = !tested ? 'bg-slate-300' : score < 60 ? 'bg-rose-500' : score >= 85 ? 'bg-emerald-500' : 'bg-indigo-600';
+          const statusText = !tested ? '未施測' : score < 60 ? `${score} 分 · 弱項加強` : score >= 85 ? `${score} 分 · 精熟` : `${score} 分`;
+          return `
+            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-2">
+              <div class="flex items-center justify-between gap-2 text-xs font-bold text-slate-800">
+                <span class="truncate">${escapeHtml(tag)}</span>
+                <span class="shrink-0 ${score < 60 && tested ? 'text-rose-600' : 'text-slate-600'}">${statusText}</span>
+              </div>
+              <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div class="${barColor} h-full rounded-full transition-all" style="width: ${score}%"></div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
 
     const listEl = document.getElementById('history-list-container');
     if (state.savedExams.length === 0) {
@@ -1498,6 +1744,7 @@
 
     listEl.innerHTML = state.savedExams
       .map(ex => {
+        const sub = ex.subject || 'math';
         const reportBtn = ex.graded
           ? `<button onclick="openGradedReportById('${ex.examId}')" class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold hover:bg-emerald-100">批改報告</button>`
           : '';
@@ -1506,6 +1753,7 @@
             <div>
               <div class="flex flex-wrap items-center gap-2">
                 <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-xs font-bold">${escapeHtml(ex.examId)}</span>
+                ${getSubjectBadgeHtml(sub, ex.semester)}
                 <span class="text-sm font-bold text-slate-800">${escapeHtml(ex.semester)}｜${escapeHtml(ex.version)}版｜${escapeHtml(ex.scope)}</span>
                 <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-medium">${escapeHtml(ex.schoolType)}</span>
                 <span class="text-xs font-bold ${ex.graded ? 'text-indigo-600' : 'text-amber-600'}">
@@ -1545,7 +1793,7 @@
     if (!current) return;
     openConfirmDialog({
       title: '重置本生學習紀錄',
-      message: `確定要清空「${current.name}」所有的考點熟練度、歷史試卷與錯題本嗎？建議先點選「匯出備份」以防遺失。`,
+      message: `確定要清空「${current.name}」全科的考點熟練度、歷史試卷與錯題本嗎？建議先點選「匯出備份」以防遺失。`,
       confirmText: '確認重置',
       confirmStyle: 'rose',
       onConfirm: () => {
@@ -1600,6 +1848,7 @@
     updateRetryPreview,
     closeRetryModal,
     checkRetrySubmission,
+    selectHistorySubject,
     openExamById,
     openGradedReportById,
     openPhotoGradeById,

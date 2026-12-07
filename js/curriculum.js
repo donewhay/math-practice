@@ -1,8 +1,9 @@
 /**
  * ============================================================================
- * 台灣 108 課綱國中數學（七～九年級全六冊）課程對照表與分級規範
+ * 台灣 108 課綱國中全科（七～九年級全六冊）課程註冊表與分級規範
  * ============================================================================
- * 涵蓋：七上、七下、八上、八下、九上、九下 × 康軒 / 南一 / 翰林 × 三次段考
+ * 主科目：國文 / 英文 / 數學 / 自然 / 歷史 / 地理 / 公民
+ * 結構：NS.CURRICULUM_BY_SUBJECT[subjectId][semester][version][examScope]
  */
 (function (global) {
   'use strict';
@@ -10,11 +11,7 @@
   const NS = (global.MathPractice = global.MathPractice || {});
 
   /**
-   * 題目難度與卷別分級定義：
-   * - C：基礎觀念／課本例題（公立基礎、私立國中強制排除）
-   * - B：中階段考常考題（B 卷主力）
-   * - A：進階變化與跨觀念題（A 卷主力）
-   * - S：台北升學私中深水區／段考壓軸題
+   * 題目難度與卷別分級定義
    */
   NS.TIER_META = {
     C: { code: 'C', label: '基礎（C 卷）', shortLabel: '基礎', badgeClass: 'bg-slate-100 text-slate-600' },
@@ -24,26 +21,191 @@
   };
 
   NS.ANGLE_LABELS = {
-    forward: '正向計算',
-    reverse: '逆向求參數',
-    concept: '觀念辨析／找謬誤',
-    context: '生活／幾何情境'
+    forward: '正向應用',
+    reverse: '逆向推敲',
+    concept: '觀念辨析',
+    context: '情境閱讀'
   };
 
   NS.SEMESTER_META = {
-    '七上': { grade: '7', term: '上', codePrefix: 'M7-U', title: '國中七年級上學期' },
-    '七下': { grade: '7', term: '下', codePrefix: 'M7-D', title: '國中七年級下學期' },
-    '八上': { grade: '8', term: '上', codePrefix: 'M8-U', title: '國中八年級上學期' },
-    '八下': { grade: '8', term: '下', codePrefix: 'M8-D', title: '國中八年級下學期' },
-    '九上': { grade: '9', term: '上', codePrefix: 'M9-U', title: '國中九年級上學期' },
-    '九下': { grade: '9', term: '下', codePrefix: 'M9-D', title: '國中九年級下學期' }
+    '七上': { grade: '7', term: 'U', shortLabel: '七上', title: '國中七年級上學期' },
+    '七下': { grade: '7', term: 'D', shortLabel: '七下', title: '國中七年級下學期' },
+    '八上': { grade: '8', term: 'U', shortLabel: '八上', title: '國中八年級上學期' },
+    '八下': { grade: '8', term: 'D', shortLabel: '八下', title: '國中八年級下學期' },
+    '九上': { grade: '9', term: 'U', shortLabel: '九上', title: '國中九年級上學期' },
+    '九下': { grade: '9', term: 'D', shortLabel: '九下', title: '國中九年級下學期' }
   };
 
   /**
-   * 國中七～九年級數學 108 課綱三版本對照表（康軒 / 南一 / 翰林）
+   * 七大主科目定義（直接列於主科目列）
    */
-  NS.CURRICULUM_MAP = {
-    // ==================== 七年級上學期（七上） ====================
+  NS.SUBJECT_ORDER = ['chinese', 'english', 'math', 'science', 'history', 'geography', 'civics'];
+
+  NS.SUBJECTS = {
+    chinese: {
+      id: 'chinese',
+      name: '國文',
+      code: 'C',
+      badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+      hasMathToolbar: false,
+      choiceSectionTitle: '壹、單選題（字音字形、語文常識與文意理解）',
+      fillSectionTitle: '貳、國字注音與成語填空題',
+      fillPlaceholder: '請輸入國字、注音或成語...',
+      errorReasons: ['字音字形不熟', '成語語義誤解', '文意閱讀偏差', '粗心漏看題意']
+    },
+    english: {
+      id: 'english',
+      name: '英文',
+      code: 'E',
+      badgeClass: 'bg-violet-50 text-violet-700 border-violet-200',
+      hasMathToolbar: false,
+      choiceSectionTitle: '壹、單字、文法選擇與克漏字閱讀',
+      fillSectionTitle: '貳、文意字彙與句型填空',
+      fillPlaceholder: '請輸入英文單字或片語（不分大小寫）...',
+      errorReasons: ['單字拼寫不熟', '文法時態錯誤', '句意閱讀誤解', '粗心漏看題意']
+    },
+    math: {
+      id: 'math',
+      name: '數學',
+      code: 'M',
+      badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+      hasMathToolbar: true,
+      choiceSectionTitle: '壹、選擇題',
+      fillSectionTitle: '貳、填充與計算題',
+      fillPlaceholder: '請輸入答案（如 3√2、-5/4、2, -3）...',
+      errorReasons: ['計算粗心', '觀念不清', '公式遺忘', '題意誤解']
+    },
+    science: {
+      id: 'science',
+      name: '自然',
+      code: 'N',
+      badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      hasMathToolbar: true,
+      choiceSectionTitle: '壹、單選題（觀念、圖表與實驗探析）',
+      fillSectionTitle: '貳、科學計算與名詞填空',
+      fillPlaceholder: '請輸入數值、化學式或名詞...',
+      errorReasons: ['計算粗心', '實驗原理不清', '公式定律遺忘', '圖表判讀錯誤'],
+      semesterSubtitle: {
+        '七上': '自然（生物）',
+        '七下': '自然（生物）',
+        '八上': '自然（理化）',
+        '八下': '自然（理化）',
+        '九上': '自然（理化＋地科）',
+        '九下': '自然（理化＋地科）'
+      }
+    },
+    history: {
+      id: 'history',
+      name: '歷史',
+      code: 'H',
+      badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+      hasMathToolbar: false,
+      choiceSectionTitle: '壹、選擇題（史實、時序與史料判讀）',
+      fillSectionTitle: '貳、歷史名詞填充題',
+      fillPlaceholder: '請輸入歷史名詞或朝代...',
+      errorReasons: ['朝代時序混淆', '史實因果不清', '史料圖表誤判', '粗心漏看題意']
+    },
+    geography: {
+      id: 'geography',
+      name: '地理',
+      code: 'G',
+      badgeClass: 'bg-teal-50 text-teal-700 border-teal-200',
+      hasMathToolbar: false,
+      choiceSectionTitle: '壹、選擇題（區域地理與圖表判讀）',
+      fillSectionTitle: '貳、地理名詞填充題',
+      fillPlaceholder: '請輸入地名或地理名詞...',
+      errorReasons: ['地圖空間混淆', '氣候地形觀念不清', '圖表數據誤判', '粗心漏看題意']
+    },
+    civics: {
+      id: 'civics',
+      name: '公民',
+      code: 'V',
+      badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
+      hasMathToolbar: false,
+      choiceSectionTitle: '壹、選擇題（生活情境、法政與經濟）',
+      fillSectionTitle: '貳、公民觀念填充題',
+      fillPlaceholder: '請輸入公民名詞...',
+      errorReasons: ['法律制度觀念不清', '經濟政治名詞混淆', '情境套用錯誤', '粗心漏看題意']
+    }
+  };
+
+  /**
+   * 各科題庫統一註冊容器（由各科 js/questions-*.js 註冊）
+   * bankMap[subjectId][semester] = { staticBank: [], dynamicTemplates: {} }
+   */
+  NS.CURRICULUM_BY_SUBJECT = NS.CURRICULUM_BY_SUBJECT || {};
+  NS.QUESTION_BANKS = NS.QUESTION_BANKS || {};
+
+  NS.registerSubjectCurriculum = function (subjectId, curriculumMap) {
+    NS.CURRICULUM_BY_SUBJECT[subjectId] = curriculumMap;
+  };
+
+  NS.registerQuestionBank = function (subjectId, semester, staticBank, dynamicTemplates) {
+    if (!NS.QUESTION_BANKS[subjectId]) NS.QUESTION_BANKS[subjectId] = {};
+    if (!NS.QUESTION_BANKS[subjectId][semester]) {
+      NS.QUESTION_BANKS[subjectId][semester] = {
+        staticBank: [],
+        dynamicTemplates: {}
+      };
+    }
+    const bucket = NS.QUESTION_BANKS[subjectId][semester];
+    if (Array.isArray(staticBank) && staticBank.length > 0) {
+      bucket.staticBank = bucket.staticBank.concat(staticBank);
+    }
+    if (dynamicTemplates && typeof dynamicTemplates === 'object') {
+      Object.entries(dynamicTemplates).forEach(([concept, list]) => {
+        if (!bucket.dynamicTemplates[concept]) bucket.dynamicTemplates[concept] = [];
+        bucket.dynamicTemplates[concept] = bucket.dynamicTemplates[concept].concat(list || []);
+      });
+    }
+  };
+
+  /**
+   * 檢查某科目是否已完成題庫建置（若該科目有註冊課綱且至少有題庫，即視為 ready）
+   */
+  NS.isSubjectReady = function (subjectId) {
+    const cur = NS.CURRICULUM_BY_SUBJECT[subjectId];
+    if (!cur) return false;
+    if (subjectId === 'math') return true;
+    const banks = NS.QUESTION_BANKS[subjectId];
+    return !!(banks && Object.keys(banks).length > 0);
+  };
+
+  NS.getSubjectDisplayName = function (subjectId, semester) {
+    const meta = NS.SUBJECTS[subjectId];
+    if (!meta) return '數學';
+    if (semester && meta.semesterSubtitle && meta.semesterSubtitle[semester]) {
+      return meta.semesterSubtitle[semester];
+    }
+    return meta.name;
+  };
+
+  NS.getExamCodePrefix = function (subjectId, semester) {
+    const subCode = NS.SUBJECTS[subjectId]?.code || 'M';
+    const sem = NS.SEMESTER_META[semester] || { grade: '8', term: 'U' };
+    return `${subCode}${sem.grade}-${sem.term}`;
+  };
+
+  NS.getCurriculumScope = function (subjectId, semester, version, scope) {
+    return NS.CURRICULUM_BY_SUBJECT[subjectId]?.[semester]?.[version]?.[scope] || null;
+  };
+
+  NS.getSemesterAllConcepts = function (semester, subjectId = 'math') {
+    const semObj = NS.CURRICULUM_BY_SUBJECT[subjectId]?.[semester];
+    if (!semObj) return [];
+    const set = new Set();
+    Object.values(semObj).forEach(verObj => {
+      Object.values(verObj).forEach(examObj => {
+        examObj.concepts.forEach(c => set.add(c));
+      });
+    });
+    return Array.from(set);
+  };
+
+  /**
+   * ==================== 數學科七～九年級 108 課綱對照表 ====================
+   */
+  const MATH_CURRICULUM = {
     '七上': {
       '康軒': {
         '第一次段考': {
@@ -88,8 +250,6 @@
         }
       }
     },
-
-    // ==================== 七年級下學期（七下） ====================
     '七下': {
       '康軒': {
         '第一次段考': {
@@ -134,8 +294,6 @@
         }
       }
     },
-
-    // ==================== 八年級上學期（八上） ====================
     '八上': {
       '康軒': {
         '第一次段考': {
@@ -180,8 +338,6 @@
         }
       }
     },
-
-    // ==================== 八年級下學期（八下） ====================
     '八下': {
       '康軒': {
         '第一次段考': {
@@ -226,8 +382,6 @@
         }
       }
     },
-
-    // ==================== 九年級上學期（九上） ====================
     '九上': {
       '康軒': {
         '第一次段考': {
@@ -263,7 +417,7 @@
           concepts: ['平行線截比例線段', '相似三角形性質與面積比', '相似形與測量應用']
         },
         '第二次段考': {
-          units: '2-1 點、直線、圓之間的位置關係、2-2 圓心角與圓周角',
+          units: '2-1 點、直線、圓之間的位置關係、2-2 圓心角、圓周角',
           concepts: ['點線圓與切線性質', '圓心角與圓周角', '圓內接四邊形與弦切角']
         },
         '第三次段考': {
@@ -272,8 +426,6 @@
         }
       }
     },
-
-    // ==================== 九年級下學期（九下） ====================
     '九下': {
       '康軒': {
         '第一次段考': {
@@ -320,36 +472,11 @@
     }
   };
 
-  /**
-   * 未來擴充多科目的統一註冊介面（目前已註冊七～九年級數學全六冊）
-   */
-  NS.SUBJECT_REGISTRY = {
-    math: {
-      id: 'math',
-      name: '數學',
-      grades: {
-        '7': { label: '國中七年級', semesters: ['七上', '七下'] },
-        '8': { label: '國中八年級', semesters: ['八上', '八下'] },
-        '9': { label: '國中九年級', semesters: ['九上', '九下'] }
-      },
-      curriculum: NS.CURRICULUM_MAP
-    }
-  };
-
-  NS.getSemesterAllConcepts = function (semester) {
-    const semObj = NS.CURRICULUM_MAP[semester];
-    if (!semObj) return [];
-    const set = new Set();
-    Object.values(semObj).forEach(verObj => {
-      Object.values(verObj).forEach(examObj => {
-        examObj.concepts.forEach(c => set.add(c));
-      });
-    });
-    return Array.from(set);
-  };
+  NS.CURRICULUM_MAP = MATH_CURRICULUM;
+  NS.registerSubjectCurriculum('math', MATH_CURRICULUM);
 
   /**
-   * 常用數學文字格式化工具（供各冊題庫與動態模板共用）
+   * 常用數學與科學格式化工具
    */
   NS.MathFmt = {
     randInt(min, max) {

@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>國中數學測驗系統</title>
-  <meta name="description" content="支援國中七～九年級（康軒／南一／翰林）公私中分級 30 題模擬段考、A4 列印、拍照批改與錯題訂正系統。" />
-  <meta property="og:title" content="國中數學測驗系統" />
-  <meta property="og:description" content="國中七～九年級（康軒／南一／翰林）公私中分級模擬段考、A4 列印、拍照批改與錯題訂正。" />
+  <title>國中全科測驗系統</title>
+  <meta name="description" content="支援國中七～九年級（康軒／南一／翰林）全科公私中分級 30 題模擬段考、A4 列印、拍照批改與錯題訂正系統。" />
+  <meta property="og:title" content="國中全科測驗系統" />
+  <meta property="og:description" content="國中七～九年級全科（國文、英文、數學、自然、歷史、地理、公民）公私中分級模擬段考、A4 列印與錯題訂正。" />
   <meta property="og:type" content="website" />
   <!-- Tailwind CSS (v3 CDN) -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -81,6 +81,16 @@
         page-break-after: avoid;
         padding-top: 6px !important;
         padding-bottom: 4px !important;
+      }
+
+      .print-passage-card {
+        grid-column: 1 / -1 !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        border: 1px solid #94a3b8 !important;
+        background: #f8fafc !important;
+        padding: 8px 10px !important;
+        margin-bottom: 4px !important;
       }
 
       .print-question-card {
@@ -233,9 +243,9 @@
         <!-- 品牌名稱 -->
         <div class="flex items-center gap-2 cursor-pointer shrink-0" onclick="switchView('dashboard')">
           <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
-            <i data-lucide="sigma" class="w-4 h-4"></i>
+            <i data-lucide="graduation-cap" class="w-4 h-4"></i>
           </div>
-          <span class="font-bold text-slate-900 text-sm sm:text-base tracking-tight">國中數學測驗系統</span>
+          <span class="font-bold text-slate-900 text-sm sm:text-base tracking-tight">國中全科測驗系統</span>
         </div>
 
         <!-- 行動端右側身分按鈕會在下方統一顯示，桌面維持單列 -->
@@ -294,9 +304,9 @@
             <button onclick="openStudentAuthModal(true)" class="text-xs font-medium text-indigo-600 hover:underline">編輯姓名與生日</button>
           </div>
 
-          <!-- 年級學期（七～九年級全六冊） -->
+          <!-- 年級學期（維持七上～九下） -->
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-2">年級學期（七～九年級）</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-2">年級學期</label>
             <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
               <button type="button" onclick="updateProfileField('semester', '七上')" data-profile-semester="七上" class="profile-opt-btn py-2.5 rounded-xl border text-sm font-semibold transition-all">七上</button>
               <button type="button" onclick="updateProfileField('semester', '七下')" data-profile-semester="七下" class="profile-opt-btn py-2.5 rounded-xl border text-sm font-semibold transition-all">七下</button>
@@ -307,42 +317,52 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-2">學校類型</label>
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="updateProfileField('schoolType', '公立國中')" data-profile-schooltype="公立國中" class="profile-opt-btn py-2.5 rounded-xl border text-sm font-semibold transition-all">公立國中</button>
-                <button type="button" onclick="updateProfileField('schoolType', '私立國中')" data-profile-schooltype="私立國中" class="profile-opt-btn py-2.5 rounded-xl border text-sm font-semibold transition-all">私立國中</button>
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-2">課程版本</label>
-              <div class="grid grid-cols-3 gap-2">
-                <button type="button" onclick="updateProfileField('version', '康軒')" data-profile-version="康軒" class="profile-opt-btn py-2.5 rounded-xl border text-sm font-semibold transition-all">康軒</button>
-                <button type="button" onclick="updateProfileField('version', '南一')" data-profile-version="南一" class="profile-opt-btn py-2.5 rounded-xl border text-sm font-semibold transition-all">南一</button>
-                <button type="button" onclick="updateProfileField('version', '翰林')" data-profile-version="翰林" class="profile-opt-btn py-2.5 rounded-xl border text-sm font-semibold transition-all">翰林</button>
-              </div>
+          <!-- 學校類型 -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-2">學校類型</label>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" onclick="updateProfileField('schoolType', '公立國中')" data-profile-schooltype="公立國中" class="profile-opt-btn py-2.5 rounded-xl border text-sm font-semibold transition-all">公立國中</button>
+              <button type="button" onclick="updateProfileField('schoolType', '私立國中')" data-profile-schooltype="私立國中" class="profile-opt-btn py-2.5 rounded-xl border text-sm font-semibold transition-all">私立國中</button>
             </div>
           </div>
         </div>
 
         <hr class="border-slate-100" />
 
-        <!-- 第二層：本次段考範圍 -->
-        <div class="space-y-4">
-          <span class="block text-xs font-bold uppercase tracking-wider text-slate-400">第二層 · 本次段考範圍</span>
+        <!-- 第二層：本次出卷設定（7大主科目＋分科版本記憶＋段考範圍） -->
+        <div class="space-y-5">
+          <span class="block text-xs font-bold uppercase tracking-wider text-slate-400">第二層 · 本次測驗科目與段考範圍</span>
 
-          <div class="grid grid-cols-3 gap-2.5">
-            <button type="button" onclick="selectExamScope('第一次段考')" data-exam-scope="第一次段考" class="exam-scope-btn py-3 px-3 rounded-xl border text-sm font-semibold transition-all text-center">
-              第一次段考
-            </button>
-            <button type="button" onclick="selectExamScope('第二次段考')" data-exam-scope="第二次段考" class="exam-scope-btn py-3 px-3 rounded-xl border text-sm font-semibold transition-all text-center">
-              第二次段考
-            </button>
-            <button type="button" onclick="selectExamScope('第三次段考')" data-exam-scope="第三次段考" class="exam-scope-btn py-3 px-3 rounded-xl border text-sm font-semibold transition-all text-center">
-              第三次段考
-            </button>
+          <!-- 七大主科目列 -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-2">測驗科目</label>
+            <div id="subject-selector-grid" class="grid grid-cols-4 sm:grid-cols-7 gap-2"></div>
+          </div>
+
+          <!-- 本科課程版本（各科獨立記憶） -->
+          <div>
+            <label id="dashboard-version-label" class="block text-xs font-semibold text-slate-600 mb-2">課程版本（本科獨立記憶）</label>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button type="button" onclick="updateProfileField('version', '康軒')" data-profile-version="康軒" class="profile-opt-btn py-2.5 rounded-xl border text-sm font-semibold transition-all">康軒</button>
+              <button type="button" onclick="updateProfileField('version', '南一')" data-profile-version="南一" class="profile-opt-btn py-2.5 rounded-xl border text-sm font-semibold transition-all">南一</button>
+              <button type="button" onclick="updateProfileField('version', '翰林')" data-profile-version="翰林" class="profile-opt-btn py-2.5 rounded-xl border text-sm font-semibold transition-all">翰林</button>
+            </div>
+          </div>
+
+          <!-- 本次段考範圍 -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-2">段考範圍</label>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button type="button" onclick="selectExamScope('第一次段考')" data-exam-scope="第一次段考" class="exam-scope-btn py-3 px-3 rounded-xl border text-sm font-semibold transition-all text-center">
+                第一次段考
+              </button>
+              <button type="button" onclick="selectExamScope('第二次段考')" data-exam-scope="第二次段考" class="exam-scope-btn py-3 px-3 rounded-xl border text-sm font-semibold transition-all text-center">
+                第二次段考
+              </button>
+              <button type="button" onclick="selectExamScope('第三次段考')" data-exam-scope="第三次段考" class="exam-scope-btn py-3 px-3 rounded-xl border text-sm font-semibold transition-all text-center">
+                第三次段考
+              </button>
+            </div>
           </div>
 
           <!-- 精簡單行單元與滾動適性提示 -->
@@ -354,11 +374,11 @@
 
         <!-- 主要行動按鈕 -->
         <div class="pt-1 flex flex-col sm:flex-row gap-3">
-          <button onclick="generateNewExam('online')" class="flex-1 py-3.5 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-base shadow-sm flex items-center justify-center gap-2 transition-all">
+          <button id="btn-generate-online" onclick="generateNewExam('online')" class="flex-1 py-3.5 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-base shadow-sm flex items-center justify-center gap-2 transition-all">
             <i data-lucide="play" class="w-4 h-4 fill-current"></i>
             <span>產生 30 題段考卷</span>
           </button>
-          <button onclick="generateNewExam('print')" class="py-3.5 px-5 rounded-2xl bg-white hover:bg-slate-50 active:scale-[0.99] text-slate-700 border border-slate-300 font-semibold text-sm flex items-center justify-center gap-2 transition-all">
+          <button id="btn-generate-print" onclick="generateNewExam('print')" class="py-3.5 px-5 rounded-2xl bg-white hover:bg-slate-50 active:scale-[0.99] text-slate-700 border border-slate-300 font-semibold text-sm flex items-center justify-center gap-2 transition-all">
             <i data-lucide="printer" class="w-4 h-4 text-slate-500"></i>
             <span>直接列印 A4 卷</span>
           </button>
@@ -608,6 +628,9 @@
           </div>
         </div>
 
+        <!-- 錯題科目篩選列 -->
+        <div id="mistake-subject-filters" class="flex flex-wrap items-center gap-1.5"></div>
+
         <div id="mistakes-list-container" class="space-y-4"></div>
       </div>
     </section>
@@ -636,6 +659,9 @@
             </button>
           </div>
         </div>
+        <!-- 學習紀錄分科熟練度頁籤 -->
+        <div id="history-subject-tabs" class="flex flex-wrap items-center gap-1.5"></div>
+
         <div id="history-mastery-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
       </div>
 
@@ -669,7 +695,7 @@
     </div>
   </div>
 
-  <!-- 多檔純靜態模組依序載入（七～九年級全六冊，同時相容本機 file:// 雙擊與 GitHub Pages） -->
+  <!-- 多檔純靜態模組依序載入（國中全科七～九年級，同時相容本機 file:// 雙擊與 GitHub Pages） -->
   <script src="js/curriculum.js"></script>
   <script src="js/questions-7a.js"></script>
   <script src="js/questions-7b.js"></script>
@@ -677,6 +703,13 @@
   <script src="js/questions-8b.js"></script>
   <script src="js/questions-9a.js"></script>
   <script src="js/questions-9b.js"></script>
+  <script src="js/questions-chinese.js"></script>
+  <script src="js/questions-chinese-plus.js"></script>
+  <script src="js/questions-science.js"></script>
+  <script src="js/questions-english.js"></script>
+  <script src="js/questions-history.js"></script>
+  <script src="js/questions-geography.js"></script>
+  <script src="js/questions-civics.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/app.js"></script>
   <!-- 模組載入自我檢測：若單獨移動 index.html 漏帶 js/ 資料夾，顯示明確提醒 -->
