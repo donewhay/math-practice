@@ -518,6 +518,81 @@
             const d = F.pick(items);
             return { type: 'choice', question: d.q, options: d.opts, answer: d.ans, explanation: d.exp };
           }
+        },
+        {
+          templateId: 'den_rewrite_s', tier: 'S', angle: 'reverse',
+          gen() {
+            const items = [
+              {
+                q: 'Which sentence has the **same meaning** as "The math problem is too difficult for Tim to solve."?',
+                ans: 'The math problem is so difficult that Tim cannot solve it.',
+                opts: [
+                  'The math problem is so difficult that Tim cannot solve it.',
+                  'The math problem is easy enough for Tim to solve.',
+                  'Tim is so smart that he can solve the math problem easily.',
+                  'The math problem is too easy for Tim to solve.'
+                ],
+                exp: 'too + adj. + (for sb.) + to V 意為「太……以致於無法……」，等價於 so + adj. + that + sb. + cannot + V。'
+              },
+              {
+                q: 'Which of the following English sentences is **grammatically CORRECT**?',
+                ans: 'Although it rained heavily, they still went hiking.',
+                opts: [
+                  'Although it rained heavily, they still went hiking.',
+                  'Although it rained heavily, but they still went hiking.',
+                  'Because it rained heavily, so we stayed at home.',
+                  'Even though he was tired, but he finished his work.'
+                ],
+                exp: '英文從屬連接詞與對等連接詞不可並用：Although 不配 but；Because 不配 so。'
+              },
+              {
+                q: 'Which sentence correctly expresses "我花了兩個小時完成這份報告"?',
+                ans: 'It took me two hours to finish this report.',
+                opts: [
+                  'It took me two hours to finish this report.',
+                  'I took two hours finishing this report.',
+                  'It spent me two hours to finish this report.',
+                  'This report spent me two hours to finish.'
+                ],
+                exp: '虛主詞 It takes 人 + 時間 + to V；人作主詞用 spend + 時間 + V-ing（I spent two hours finishing this report）。'
+              },
+              {
+                q: 'Which sentence is **grammatically CORRECT** for an indirect question (間接問句)?',
+                ans: 'Could you tell me where the nearest MRT station is?',
+                opts: [
+                  'Could you tell me where the nearest MRT station is?',
+                  'Could you tell me where is the nearest MRT station?',
+                  'Do you know what time does the movie start?',
+                  'Please tell me why did he leave so early.'
+                ],
+                exp: '名詞子句作間接問句時須改回「疑問詞 + 主詞 + 動詞」直述句語序，不可倒裝。'
+              },
+              {
+                q: 'Choose the sentence that correctly distinguishes **used to** and **be used to**:',
+                ans: 'My grandpa is used to getting up early every morning now.',
+                opts: [
+                  'My grandpa is used to getting up early every morning now.',
+                  'My grandpa is used to get up early every morning now.',
+                  'I used to living in Kaohsiung when I was a child.',
+                  'She used to eats lots of candy before.'
+                ],
+                exp: 'used to + 原形 V 表示「過去習慣（現在已無）」；be used to + V-ing / N 表示「現在習慣於……」。'
+              },
+              {
+                q: 'Which passive voice (被動語態) sentence is **grammatically CORRECT**?',
+                ans: 'The window was broken by a baseball yesterday afternoon.',
+                opts: [
+                  'The window was broken by a baseball yesterday afternoon.',
+                  'The window was broke by a baseball yesterday afternoon.',
+                  'The window broke by a baseball yesterday afternoon.',
+                  'A baseball was broken the window yesterday afternoon.'
+                ],
+                exp: '被動語態結構為 be + 過去分詞（p.p.），break 的三態為 break – broke – broken。'
+              }
+            ];
+            const it = F.pick(items);
+            return { type: 'choice', question: it.q, options: it.opts, answer: it.ans, explanation: it.exp };
+          }
         }
       ]
     };

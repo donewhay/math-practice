@@ -1225,7 +1225,7 @@
         tier: 'A',
         angle: 'concept',
         gen() {
-          const ang = F.randInt(40, 130);
+          const ang = F.pick([46, 52, 58, 64, 68, 74, 78, 82, 104, 112, 116, 126]);
           return {
             type: 'choice',
             question: `已知 $L_1 \\parallel L_2$，被截線所截得的一組同側內角分別為 $${ang}^\\circ$ 與 $${180 - ang}^\\circ$，則這兩個同側內角的**角平分線**相交所成的夾角為何？`,

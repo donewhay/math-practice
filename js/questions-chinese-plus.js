@@ -654,6 +654,41 @@
           const item = F.pick(HOMOPHONE_COMPARE_SETS);
           return { type: 'choice', question: item.q, options: [item.ans, ...item.bad], answer: item.ans, explanation: item.exp };
         }
+      },
+      {
+        templateId: 'dch_plus_typo_a', tier: 'A', angle: 'concept',
+        gen() {
+          const pairs = [
+            { ok: '按部就班', bad: '按步就班', note: '「部」指門類次序，不可誤作「步」' },
+            { ok: '再接再厲', bad: '再接再勵', note: '「厲」原指磨刀石，引申奮勉，不可作「勵」' },
+            { ok: '美輪美奐', bad: '美侖美奐', note: '「輪」指高大、「奐」指眾多華麗，形容建築宏偉' },
+            { ok: '迫不及待', bad: '迫不急待', note: '「及」指來得及，急切到來不及等待' },
+            { ok: '名副其實', bad: '名符其實', note: '「副」指相稱符合，不可作「符」' },
+            { ok: '一籌莫展', bad: '一愁莫展', note: '「籌」指計策辦法，一點計策也施展不開' },
+            { ok: '川流不息', bad: '穿流不息', note: '「川」指河流，如河水般連綿不斷' },
+            { ok: '無微不至', bad: '無微不致', note: '「至」指到達，細微處無不照顧周到' }
+          ];
+          const picked = [...pairs].sort(() => Math.random() - 0.5).slice(0, 4);
+          const askCorrect = F.randInt(0, 1) === 0;
+          if (askCorrect) {
+            const target = picked[0];
+            return {
+              type: 'choice',
+              question: `《形近別字辨析》下列四個成語中，何者用字**完全正確**（無錯別字）？`,
+              options: [target.ok, picked[1].bad, picked[2].bad, picked[3].bad],
+              answer: target.ok,
+              explanation: `正確為「${target.ok}」（${target.note}）；其餘正確寫法應為「${picked[1].ok}」、「${picked[2].ok}」、「${picked[3].ok}」。`
+            };
+          }
+          const target = picked[0];
+          return {
+            type: 'choice',
+            question: `《形近別字除錯》在「${target.bad.slice(0, 2)}…」等四個常用成語中，何者含有**錯別字**？`,
+            options: [target.bad, picked[1].ok, picked[2].ok, picked[3].ok],
+            answer: target.bad,
+            explanation: `「${target.bad}」應改為「${target.ok}」（${target.note}）。`
+          };
+        }
       }
     ]
   };

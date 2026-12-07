@@ -901,6 +901,45 @@
             explanation: `${target.name}的功能為：${target.fn}。`
           };
         }
+      },
+      {
+        templateId: 'dsc_micro_count_s', tier: 'S', angle: 'forward',
+        gen() {
+          const presets = [
+            { m1: 100, m2: 400, n1: 16, n2: 4 },
+            { m1: 100, m2: 400, n1: 20, n2: 5 },
+            { m1: 100, m2: 400, n1: 24, n2: 6 },
+            { m1: 100, m2: 200, n1: 18, n2: 9 },
+            { m1: 50, m2: 200, n1: 12, n2: 3 },
+            { m1: 100, m2: 500, n1: 25, n2: 5 }
+          ];
+          const p = F.pick(presets);
+          return {
+            type: 'fill',
+            question: `使用複式顯微鏡觀察洋蔥表皮細胞，在總放大倍率 $${p.m1}$ 倍時，視野直徑一直線上共可排滿並觀察到 $${p.n1}$ 個細胞；若改換為總放大倍率 $${p.m2}$ 倍觀察（未移動玻片），則同一條直徑線上最多可見幾個完整細胞？（只需填數字）`,
+            answer: String(p.n2), acceptedAnswers: [String(p.n2)],
+            explanation: `倍率由 $${p.m1}$ 倍增為 $${p.m2}$ 倍（放大 $${p.m2 / p.m1}$ 倍），視野直徑縮小為原本的 $\\frac{1}{${p.m2 / p.m1}}$，故一直線上可見細胞數 $= ${p.n1} \\div ${p.m2 / p.m1} = ${p.n2}$ 個。`
+          };
+        }
+      },
+      {
+        templateId: 'dsc_osmosis_s', tier: 'S', angle: 'context',
+        gen() {
+          const cases = [
+            { cell: '人類紅血球', sol: '蒸餾水（純水）', res: '水分大量滲透進入細胞，因無細胞壁保護最終膨脹破裂', bad: ['水分大量流出導致萎縮皺縮', '因有細胞壁保護只膨脹絕不破裂', '內外濃度相等毫無變化'], exp: '紅血球置於低張溶液（純水）會吸水膨脹破裂；植物細胞則因有細胞壁僅膨脹不會破裂。' },
+            { cell: '人類紅血球', sol: '濃食鹽水（高張溶液）', res: '細胞內水分滲透流出，導致細胞脫水萎縮皺縮', bad: ['水分不斷湧入使細胞破裂', '細胞分裂成兩個正常紅血球', '食鹽分子主動將細胞撐破'], exp: '外界滲透壓高於細胞內時，水分由高水勢（細胞內）向低水勢（濃鹽水）滲出致萎縮。' },
+            { cell: '植物保衛細胞', sol: '水分充足進入膨脹時', res: '細胞吸水膨脹彎曲，使兩細胞間的「氣孔張開」利於氣體交換與蒸散', bad: ['細胞膨脹壓緊使氣孔完全閉合', '細胞因吸水過多立即破裂死亡', '葉綠體全數移出細胞外'], exp: '保衛細胞內壁較厚、外壁較薄，吸水膨脹時向外彎曲使氣孔打開；缺水萎縮時則關閉以防過度散失水分。' },
+            { cell: '複式顯微鏡視野中', sol: '觀察到草履蟲正往「右上方」游出視野外', res: '應將載玻片往「右上方」移動，才能將草履蟲移回視野中央', bad: ['應往左下方移動載玻片', '應往左上方移動載玻片', '直接將反光鏡轉向左下方'], exp: '複式顯微鏡成「上下顛倒、左右相反」實像，物體偏哪個方向，玻片就往同方向移（偏右上就移右上）。' }
+          ];
+          const c = F.pick(cases);
+          return {
+            type: 'choice',
+            question: `【顯微鏡與滲透壓軸實驗】在「${c.cell}」處於「${c.sol}」的實驗條件下，下列觀察結果或操作推論何者**完全正確**？`,
+            options: [c.res, ...c.bad],
+            answer: c.res,
+            explanation: c.exp
+          };
+        }
       }
     ],
     '酵素與光合作用': [
@@ -933,6 +972,25 @@
           ];
           const item = F.pick(items);
           return { type: 'choice', question: item.q, options: [item.ans, ...item.bad], answer: item.ans, explanation: item.exp };
+        }
+      },
+      {
+        templateId: 'dsc_enzyme_exp_s', tier: 'S', angle: 'context',
+        gen() {
+          const cases = [
+            { cond: '將唾液先煮沸至 $100^\\circ\\text{C}$ 再冷卻回 $37^\\circ\\text{C}$，隨後加入澱粉液中', res: '澱粉無法被分解，滴入碘液呈藍黑色、加本氏液隔水加熱仍維持淡藍色', bad: ['冷卻回 $37^\\circ\\text{C}$ 後酵素完全恢復活性分解澱粉', '本氏液會立刻變成磚紅色', '碘液會維持黃褐色代表澱粉消失'], exp: '酵素主成分為蛋白質，高溫煮沸會使其結構永久破壞變性失活，即使降溫也無法恢復！' },
+            { cond: '將唾液置於 $0^\\circ\\text{C}$ 冰水中冷藏，再回溫至 $37^\\circ\\text{C}$ 加入澱粉液中', res: '回溫後酵素恢復催化活性將澱粉分解為麥芽糖，本氏液隔水加熱變色', bad: ['低溫會永久破壞蛋白質結構使其永遠失活', '澱粉直接變為脂肪', '本氏液完全不會變色'], exp: '低溫僅「暫時降低」酵素活性，並未破壞蛋白質立體結構，回溫至最適溫度即可恢復。' },
+            { cond: '將胃蛋白酶（最適 $\\text{pH} \\approx 2$）放入模擬小腸液的弱鹼性環境（$\\text{pH} \\approx 8$）中', res: '因酸鹼度遠離最適範圍，胃蛋白酶活性大幅下降甚至喪失分解蛋白質能力', bad: ['胃蛋白酶轉而改去分解澱粉與纖維素', '反應速率會比在胃中快十倍', '小腸液會自動轉為強酸'], exp: '每種酵素皆有專一性與特定最適酸鹼值（胃蛋白酶適強酸、唾液適中性、小腸酵素適弱鹼）。' },
+            { cond: '光合作用實驗將葉片先以「鋁箔紙部分遮光」後照光，再經酒精隔水加熱脫色並滴碘液', res: '未遮光處呈藍黑色（有製造澱粉），遮光處維持黃褐色（無法行光合作用）', bad: ['遮光處呈藍黑色、未遮光處呈黃褐色', '直接將酒精放在酒精燈火焰上乾燒最安全', '滴本氏液可取代碘液直接測澱粉'], exp: '酒精脫色（溶解葉綠素）必採「隔水加熱」以防起火，照光處方能產生澱粉使碘液變藍黑。' }
+          ];
+          const c = F.pick(cases);
+          return {
+            type: 'choice',
+            question: `【酵素與光合作用壓軸實驗】在「${c.cond}」的實驗處理後，下列結果推論何者**完全正確**？`,
+            options: [c.res, ...c.bad],
+            answer: c.res,
+            explanation: c.exp
+          };
         }
       }
     ],
@@ -977,6 +1035,25 @@
             explanation: `${t.c}：${t.desc}。`
           };
         }
+      },
+      {
+        templateId: 'dsc_circ_homeo_s', tier: 'S', angle: 'context',
+        gen() {
+          const cases = [
+            { q: '比較人體心臟與大血管內血液的「氧氣濃度」高低，下列哪一條血管內流動的是**含氧量最高**的充氧血？', ans: '肺靜脈（剛於肺泡微血管完成氣體交換，將充氧血送回左心房）', bad: ['肺動脈（由右心室送往肺部之缺氧血）', '上、下大靜脈（回收全身組織之缺氧血）', '右心室（尚未進入肺部交換氣體）'], exp: '口訣：動脈靜脈看「血流方向（出心為動脈、回心為靜脈）」，肺循環剛好顛倒——肺動脈缺氧、肺靜脈充氧！' },
+            { q: '比較人體肝門靜脈、腎動脈與腎靜脈內「尿素濃度」的高低，哪一條血管內的**尿素濃度最低**？', ans: '腎靜脈（血液剛流經腎臟將尿素過濾形成尿液排出後離開）', bad: ['腎動脈（尚未經腎臟過濾）', '肝靜脈（肝臟剛把有毒氨轉化為尿素進入血液）', '主動脈'], exp: '肝臟製造尿素（將氨轉為低毒尿素），腎臟過濾排除尿素，故離開腎臟的「腎靜脈」尿素最少！' },
+            { q: '飯後剛吃飽 30 分鐘血糖上升，與激烈跑步又沒吃早餐導致血糖偏低時，人體分別主要仰賴哪兩種激素維持血糖恆定？', ans: '飯後分泌「胰島素」促葡萄糖轉存肝糖；飢餓運動時分泌「升糖素與腎上腺素」促肝糖分解為葡萄糖', bad: ['飯後分泌升糖素；飢餓時分泌胰島素', '兩者皆只由甲狀腺素單獨控制', '血糖高低完全不由任何內分泌腺調節'], exp: '胰島素降血糖、升糖素與腎上腺素升血糖，構成精密拮抗回饋恆定機制。' },
+            { q: '手指不小心碰到滾燙熱水壺立刻「縮手」，接著大腦才感覺到「好燙好痛」。關於此「縮手反射」神經傳導路徑，下列敘述何者**正確**？', ans: '受器 → 感覺神經元 → 脊髓（反射中樞）→ 運動神經元 → 手臂動器（不經大腦即先縮手保護）', bad: '受器 → 運動神經元 → 大腦 → 感覺神經元 → 動器|必須先由大腦感覺疼痛再下令縮手|由腦幹單獨控制手臂縮回', exp: '頸部以下反射中樞為「脊髓」，反射速度快且早於大腦產生痛覺，達即時保護效果。' }
+          ];
+          const c = F.pick(cases);
+          return {
+            type: 'choice',
+            question: `【人體生理恆定壓軸推論】${c.q}`,
+            options: [c.ans, ...(Array.isArray(c.bad) ? c.bad : c.bad.split('|'))],
+            answer: c.ans,
+            explanation: c.exp
+          };
+        }
       }
     ],
     '生殖與孟德爾遺傳': [
@@ -993,6 +1070,24 @@
           return {
             type: 'fill',
             question: `碗豆高莖（$A$）對矮莖（$a$）為顯性。若將基因型為 $${c.p1}$ 與 $${c.p2}$ 的兩親代雜交，子代表現出「${c.ask}」的機率為何？（請以最簡分數或整數表示）`,
+            answer: c.ans, acceptedAnswers: [c.ans],
+            explanation: c.exp
+          };
+        }
+      },
+      {
+        templateId: 'dsc_blood_abo_a', tier: 'A', angle: 'forward',
+        gen() {
+          const cases = [
+            { p1: 'A 型（$I^A i$）', p2: 'B 型（$I^B i$）', ask: 'O 型（$ii$）', ans: '1/4', exp: '棋盤格為 $I^A I^B, I^A i, I^B i, ii$，四種血型各占 $\\frac{1}{4}$。' },
+            { p1: 'A 型（$I^A i$）', p2: 'B 型（$I^B i$）', ask: 'AB 型（$I^A I^B$）', ans: '1/4', exp: '棋盤格為 $I^A I^B, I^A i, I^B i, ii$，AB 型占 $\\frac{1}{4}$。' },
+            { p1: 'AB 型（$I^A I^B$）', p2: 'O 型（$ii$）', ask: 'A 型（$I^A i$）', ans: '1/2', exp: '子代只可能出現 $I^A i$（A 型）與 $I^B i$（B 型）各占 $\\frac{1}{2}$，絕不會出現 O 型或 AB 型。' },
+            { p1: 'A 型（$I^A i$）', p2: 'O 型（$ii$）', ask: 'O 型（$ii$）', ans: '1/2', exp: '子代為 $I^A i$ 與 $ii$ 各半，生出 O 型機率為 $\\frac{1}{2}$。' }
+          ];
+          const c = F.pick(cases);
+          return {
+            type: 'fill',
+            question: `人類 ABO 血型遺傳中，若父親血型為 ${c.p1}、母親血型為 ${c.p2}，則這對夫妻生下「${c.ask}」孩子的機率為何？（請以最簡分數表示）`,
             answer: c.ans, acceptedAnswers: [c.ans],
             explanation: c.exp
           };
@@ -1195,6 +1290,42 @@
             explanation: `因月球公轉影響，每日滿潮延遲約 $50$ 分鐘，經 $${days}$ 天共延遲 $50 \\times ${days} = ${delayMin}$ 分鐘（約 $${hrs}$ 小時 $${mins}$ 分）。`
           };
         }
+      },
+      {
+        templateId: 'dsc_quake_energy_s', tier: 'S', angle: 'forward',
+        gen() {
+          const presets = [
+            { m1: 5, m2: 7, ans: '1000', exp: '芮氏規模每差 $1$ 級能量約差 $32$ 倍，差 $2$ 級相差約 $32 \\times 32 \\approx 1000$ 倍。' },
+            { m1: 4, m2: 6, ans: '1000', exp: '規模差 $2$ 級，釋放總能量約相差 $32^2 \\approx 1000$ 倍。' },
+            { m1: 5, m2: 6, ans: '32', exp: '規模差 $1$ 級，釋放總能量約相差 $32$ 倍。' },
+            { m1: 6, m2: 7, ans: '32', exp: '規模差 $1$ 級，釋放總能量約相差 $32$ 倍。' }
+          ];
+          const p = F.pick(presets);
+          return {
+            type: 'fill',
+            question: `已知地震芮氏規模每相差 $1$ 級，震源所釋放的總能量約相差 $32$ 倍（相差 $2$ 級約為 $1000$ 倍）。請問一次規模 $${p.m2}.0$ 地震所釋放的能量，大約是規模 $${p.m1}.0$ 地震的多少倍？（只需填約略整數，如 32 或 1000）`,
+            answer: p.ans, acceptedAnswers: [p.ans, p.ans === '1000' ? '1024' : '32'],
+            explanation: p.exp
+          };
+        }
+      },
+      {
+        templateId: 'dsc_mag_star_s', tier: 'S', angle: 'forward',
+        gen() {
+          const presets = [
+            { s1: 1, s2: 6, ans: '100', exp: '星等數字越小越亮，每差 $5$ 等亮度差 $100$ 倍。' },
+            { s1: 2, s2: 7, ans: '100', exp: '星等差 $5$ 等，亮度相差 $100$ 倍。' },
+            { s1: 1, s2: 3, ans: '6.25', exp: '星等每差 $1$ 等亮度約差 $2.5$ 倍，差 $2$ 等約差 $2.5^2 = 6.25$ 倍。' },
+            { s1: 0, s2: 5, ans: '100', exp: '星等差 $5$ 等，亮度相差 $100$ 倍。' }
+          ];
+          const p = F.pick(presets);
+          return {
+            type: 'fill',
+            question: `天文觀測中，視星等數字越小代表越亮，每相差 $1$ 星等亮度約差 $2.5$ 倍（相差 $5$ 星等恰好差 $100$ 倍）。請問一顆 $${p.s1}$ 等星的亮度，大約是一顆 $${p.s2}$ 等星的多少倍？（只需填數字）`,
+            answer: p.ans, acceptedAnswers: [p.ans],
+            explanation: p.exp
+          };
+        }
       }
     ],
     '大氣天氣與地科綜合': [
@@ -1234,6 +1365,26 @@
           ];
           const item = F.pick(items);
           return { type: 'choice', question: item.q, options: [item.ans, ...item.bad], answer: item.ans, explanation: item.exp };
+        }
+      },
+      {
+        templateId: 'dsc_rh_calc_s', tier: 'S', angle: 'forward',
+        gen() {
+          const presets = [
+            { sat: 20, actual: 15, rh: 75 },
+            { sat: 20, actual: 12, rh: 60 },
+            { sat: 25, actual: 20, rh: 80 },
+            { sat: 25, actual: 15, rh: 60 },
+            { sat: 40, actual: 30, rh: 75 },
+            { sat: 50, actual: 45, rh: 90 }
+          ];
+          const p = F.pick(presets);
+          return {
+            type: 'fill',
+            question: `某日氣溫下，每立方公尺空氣的飽和水氣量為 $${p.sat}$ 公克；實測當時每立方公尺空氣中實際含有水氣 $${p.actual}$ 公克。請問當時的**相對濕度**為多少百分比（%）？（只需填數字，例如 75）`,
+            answer: String(p.rh), acceptedAnswers: [String(p.rh), `${p.rh}%`],
+            explanation: `相對濕度 $= \\frac{\\text{實際水氣量}}{\\text{飽和水氣量}} \\times 100\\% = \\frac{${p.actual}}{${p.sat}} \\times 100\\% = ${p.rh}\\%$。`
+          };
         }
       }
     ]
